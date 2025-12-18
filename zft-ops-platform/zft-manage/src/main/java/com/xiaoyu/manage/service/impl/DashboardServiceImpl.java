@@ -1,16 +1,22 @@
 package com.xiaoyu.manage.service.impl;
 
+import com.xiaoyu.manage.domain.HotTop10;
+import com.xiaoyu.manage.domain.Sku;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
+import com.xiaoyu.manage.domain.vo.HotProductRankingsVO;
 import com.xiaoyu.manage.domain.vo.SalesStatisticsVO;
 import com.xiaoyu.manage.domain.vo.WorkOrderStatisticsVO;
 import com.xiaoyu.manage.service.DashboardService;
 import com.xiaoyu.manage.service.IOrderService;
+import com.xiaoyu.manage.service.ISkuService;
 import com.xiaoyu.manage.service.ITaskService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class DashboardServiceImpl implements DashboardService {
@@ -20,6 +26,9 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Autowired
     private IOrderService orderService;
+
+    @Autowired
+    private ISkuService skuService;
 
     /**
      * 获取工单统计信息
@@ -58,5 +67,26 @@ public class DashboardServiceImpl implements DashboardService {
                 .orderCount(orderCount)
                 .salesMoney(salesMoney)
                 .build();
+    }
+
+    /**
+     * 获取商品前10名热榜
+     *
+     * @param dashboardDto 筛选参数
+     * @return 商品热榜
+     */
+    @Override
+    public List<HotProductRankingsVO> getHotProductRankings(DashboardDto dashboardDto) {
+        // 1.查询所有的订单信息
+        List<HotTop10> hotTop10List = orderService.selectTop10HotProduct(dashboardDto);
+
+        // 2.将查询结果转换成视图对象
+        return hotTop10List.stream().map(hot -> {
+            Sku sku = skuService.selectSkuBySkuId(hot.getSkuId());
+            return HotProductRankingsVO.builder()
+                    .skuName(sku.getSkuName())
+                    .count(hot.getCount())
+                    .build();
+        }).collect(Collectors.toList());
     }
 }

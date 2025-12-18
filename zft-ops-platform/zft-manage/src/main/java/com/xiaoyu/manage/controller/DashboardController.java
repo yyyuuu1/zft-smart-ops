@@ -39,4 +39,15 @@ public class DashboardController {
     public AjaxResult getSalesStatistics(@RequestBody DashboardDto dashboardDto) {
         return success(dashboardService.getSalesStatistics(dashboardDto));
     }
+
+    /**
+     * 获取商品热榜
+     *
+     * @param dashboardDto 统计参数
+     * @return 商品热榜
+     */
+    @PostMapping("/getHotProductRankings")
+    public AjaxResult getHotProductRankings(@RequestBody DashboardDto dashboardDto) {
+        return success(dashboardService.getHotProductRankings(dashboardDto));
+    }
 }

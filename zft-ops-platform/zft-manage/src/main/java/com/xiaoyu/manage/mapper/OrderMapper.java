@@ -1,5 +1,6 @@
 package com.xiaoyu.manage.mapper;
 
+import com.xiaoyu.manage.domain.HotTop10;
 import com.xiaoyu.manage.domain.Order;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
 import org.apache.ibatis.annotations.Mapper;
@@ -87,4 +88,12 @@ public interface OrderMapper {
      * @return 销售金额
      */
     BigDecimal statisticsSalesAmount(DashboardDto dashboardDto);
+
+    /**
+     * 获取商品前10热榜
+     *
+     * @param dashboardDto 筛选参数
+     * @return 商品热榜
+     */
+    List<HotTop10> selectTop10HotProduct(DashboardDto dashboardDto);
 }

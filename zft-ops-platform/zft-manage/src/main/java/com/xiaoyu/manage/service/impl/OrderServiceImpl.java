@@ -1,6 +1,7 @@
 package com.xiaoyu.manage.service.impl;
 
 import com.xiaoyu.common.utils.DateUtils;
+import com.xiaoyu.manage.domain.HotTop10;
 import com.xiaoyu.manage.domain.Order;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
 import com.xiaoyu.manage.mapper.OrderMapper;
@@ -122,5 +123,16 @@ public class OrderServiceImpl implements IOrderService {
     @Override
     public BigDecimal statisticsSalesAmount(DashboardDto dashboardDto) {
         return orderMapper.statisticsSalesAmount(dashboardDto);
+    }
+
+    /**
+     * 获取商品前10热榜
+     *
+     * @param dashboardDto 筛选参数
+     * @return 商品热榜
+     */
+    @Override
+    public List<HotTop10> selectTop10HotProduct(DashboardDto dashboardDto) {
+        return orderMapper.selectTop10HotProduct(dashboardDto);
     }
 }

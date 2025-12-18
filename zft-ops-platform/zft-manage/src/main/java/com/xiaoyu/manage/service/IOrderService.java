@@ -1,7 +1,9 @@
 package com.xiaoyu.manage.service;
 
+import com.xiaoyu.manage.domain.HotTop10;
 import com.xiaoyu.manage.domain.Order;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
+import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -85,4 +87,12 @@ public interface IOrderService {
      * @return 统计信息
      */
     BigDecimal statisticsSalesAmount(DashboardDto dashboardDto);
+
+    /**
+     * 获取商品前10热榜
+     *
+     * @param dashboardDto 筛选参数
+     * @return 商品热榜
+     */
+    List<HotTop10> selectTop10HotProduct(@Param("dashboardDto") DashboardDto dashboardDto);
 }

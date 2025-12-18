@@ -111,6 +111,18 @@
           and pay_status = 1
     </select>
 
+    <select id="selectTop10HotProduct" resultType="com.xiaoyu.manage.domain.HotTop10">
+        select sku_id,count(sku_id) as count
+        from tb_order
+        where create_time between #{startTime} and #{endTime}
+          and pay_status = 1
+          and status = 1
+        group by sku_id
+        order by count desc
+        limit 10
+    </select>
+
+
     <insert id="insertOrder" parameterType="Order">
         insert into tb_order
         <trim prefix="(" suffix=")" suffixOverrides=",">

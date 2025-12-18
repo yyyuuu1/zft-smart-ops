@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xiaoyu.manage.mapper.EmpMapper">
+
+    <resultMap type="Emp" id="EmpResult">
+        <result property="id" column="id"/>
+        <result property="userName" column="user_name"/>
+        <result property="regionId" column="region_id"/>
+        <result property="roleId" column="role_id"/>
+        <result property="mobile" column="mobile"/>
+        <result property="image" column="image"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectEmpVo">
+        select id,
+               user_name,
+               region_id,
+               role_id,
+               mobile,
+               image,
+               status,
+               create_time,
+               update_time
+        from tb_emp
+    </sql>
+
+    <select id="selectEmpList" parameterType="Emp" resultMap="EmpResult">
+        <include refid="selectEmpVo"/>
+        <where>
+            <if test="userName != null  and userName != ''">and user_name like concat('%', #{userName}, '%')</if>
+            <if test="regionId != null ">and region_id = #{regionId}</if>
+            <if test="roleId != null ">and role_id = #{roleId}</if>
+            <if test="roleCode != null  and roleCode != ''">and role_code = #{roleCode}</if>
+        </where>
+    </select>
+
+    <select id="selectEmpById" parameterType="Long" resultMap="EmpResult">
+        <include refid="selectEmpVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectEmpVoList" resultType="com.xiaoyu.manage.domain.vo.EmpVo">
+        select te.*,
+        tr.role_code as role_code,
+        tr.role_name as role_name,
+        tb_region.region_name as region_name
+        from tb_emp te
+        inner join tb_role tr on te.role_id = tr.role_id
+        inner join tb_region on tb_region.id = te.region_id
+        <where>
+            <if test="userName != null  and userName != ''">
+                and te.user_name like concat('%', #{userName}, '%')
+            </if>
+        </where>
+    </select>
+
+
+    <select id="selectBusinessList" resultType="com.xiaoyu.manage.domain.vo.EmpVo">
+        select te.*,
+        tr.role_code as role_code,
+        tr.role_name as role_name,
+        tb_region.region_name as region_name
+        from tb_emp te
+        inner join tb_role tr on te.role_id = tr.role_id
+        inner join tb_region on tb_region.id = te.region_id
+        <where>
+            <if test="regionId != null  and regionId != ''">
+                and tb_region.id = #{regionId}
+            </if>
+            <if test="status != null  and status != ''">
+                and te.status = #{status}
+            </if>
+            <if test="roleCode != null  and roleCode != ''">
+                and tr.role_code = #{roleCode}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectEmpByRegionId" resultType="com.xiaoyu.manage.domain.Emp">
+        select id,
+               user_name,
+               region_id,
+               role_id,
+               mobile,
+               image,
+               status,
+               create_time,
+               update_time
+        from tb_emp
+        where region_id = #{regionId}
+    </select>
+
+    <insert id="insertEmp" parameterType="Emp" useGeneratedKeys="true" keyProperty="id">
+        insert into tb_emp
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userName != null and userName != ''">user_name,</if>
+            <if test="regionId != null">region_id,</if>
+            <if test="roleId != null">role_id,</if>
+            <if test="mobile != null and mobile != ''">mobile,</if>
+            <if test="image != null and image != ''">image,</if>
+            <if test="status != null">status,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="regionId != null">#{regionId},</if>
+            <if test="roleId != null">#{roleId},</if>
+            <if test="mobile != null and mobile != ''">#{mobile},</if>
+            <if test="image != null and image != ''">#{image},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEmp" parameterType="Emp">
+        update tb_emp
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userName != null and userName != ''">user_name = #{userName},</if>
+            <if test="regionId != null">region_id = #{regionId},</if>
+            <if test="roleId != null">role_id = #{roleId},</if>
+            <if test="mobile != null and mobile != ''">mobile = #{mobile},</if>
+            <if test="image != null and image != ''">image = #{image},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteEmpById" parameterType="Long">
+        delete
+        from tb_emp
+        where id = #{id}
+    </delete>
+
+    <delete id="deleteEmpByIds" parameterType="String">
+        delete from tb_emp where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,2 @@
+Application Version: ${zft.version}
+Spring Boot Version: ${spring-boot.version}

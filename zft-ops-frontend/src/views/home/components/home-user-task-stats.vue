@@ -1,3 +1,62 @@
+<script setup>
+import { getWorkOrderStatistics } from '@/api/manage/dashboard';
+import { onMounted, ref } from 'vue';
+import dayjs from 'dayjs';
+
+
+const start = dayjs().startOf('month').format('YYYY.MM.DD');
+const end = dayjs().endOf('day').format('YYYY.MM.DD');
+const dataSourceObj = ref({
+  totalCount: 0,
+  completeWorkOrderCount: 0,
+  doingWorkOrderCount: 0,
+  cancelWorkOrderCount: 0
+});
+const userTaskStats = ref([
+  {
+    total: 6,
+    completedTotal: 4,
+    cancelTotal: 1,
+    progressTotal: 1,
+    workerCount: 16,
+    repair: false,
+    date: null,
+  },
+  {
+    total: 6,
+    completedTotal: 4,
+    cancelTotal: 1,
+    progressTotal: 1,
+    workerCount: 12,
+    repair: true,
+    date: null,
+  },
+]);
+
+// 获取工单统计数据
+const getWorkOrderStatisticsData = async () => {
+  const res = await getWorkOrderStatistics({
+    startTime: dayjs().startOf('month').format('YYYY-MM-DD HH:mm:ss'),
+    endTime: dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+  })
+  if (res.code === 200) {
+    const { workOrderCount, completeWorkOrderCount, doingWorkOrderCount, cancelWorkOrderCount } = res.data
+    // 在setup中访问ref定义的对象需要通过.value来访问
+    // 在模板template中直接访问ref定义的对象不需要通过.value来访问
+    dataSourceObj.value.totalCount = workOrderCount
+    dataSourceObj.value.completeWorkOrderCount = completeWorkOrderCount
+    dataSourceObj.value.doingWorkOrderCount = doingWorkOrderCount
+    dataSourceObj.value.cancelWorkOrderCount = cancelWorkOrderCount
+  }
+}
+
+// 页面挂载的时候就调用接口获取数据
+onMounted(() => {
+  // 获取工单统计的数据
+  getWorkOrderStatisticsData()
+})
+</script>
+
 <template>
   <div class="box home-user-task-stats bgc1">
     <div class="header">
@@ -41,76 +100,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { getWorkOrderStatistics } from '@/api/manage/dashboard';
-import { onMounted, ref } from 'vue';
-import dayjs from 'dayjs';
-
-// 定义变量
-// const repair = ref(false);
-// const orderCountNum = ref(0);
-// const orderAmountNum = ref(0);
-const start = dayjs().startOf('month').format('YYYY.MM.DD');
-const end = dayjs().endOf('day').format('YYYY.MM.DD');
-const dataSourceObj = ref({
-  totalCount: 0,
-  completeWorkOrderCount: 0,
-  doingWorkOrderCount: 0,
-  cancelWorkOrderCount: 0
-});
-const userTaskStats = ref([
-  {
-    total: 6,
-    completedTotal: 4,
-    cancelTotal: 1,
-    progressTotal: 1,
-    workerCount: 16,
-    repair: false,
-    date: null,
-  },
-  {
-    total: 6,
-    completedTotal: 4,
-    cancelTotal: 1,
-    progressTotal: 1,
-    workerCount: 12,
-    repair: true,
-    date: null,
-  },
-]);
-
-// 定义方法
-// const orderCount = () => {
-//   const month = {
-//     start: dayjs().startOf('month').format('YYYY-MM-DD HH:mm:ss'),
-//     end: dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss'),
-//   };
-// };
-
-// 获取工单统计数据
-const getWorkOrderStatisticsData = async () => {
-  const res = await getWorkOrderStatistics({
-    startTime: dayjs().startOf('month').format('YYYY-MM-DD HH:mm:ss'),
-    endTime: dayjs().endOf('day').format('YYYY-MM-DD HH:mm:ss'),
-  })
-  if (res.code === 200) {
-    const { workOrderCount, completeWorkOrderCount, doingWorkOrderCount, cancelWorkOrderCount } = res.data
-    // 在setup中访问ref定义的对象需要通过.value来访问
-    // 在模板template中直接访问ref定义的对象不需要通过.value来访问
-    dataSourceObj.value.totalCount = workOrderCount
-    dataSourceObj.value.completeWorkOrderCount = completeWorkOrderCount
-    dataSourceObj.value.doingWorkOrderCount = doingWorkOrderCount
-    dataSourceObj.value.cancelWorkOrderCount = cancelWorkOrderCount
-  }
-}
-
-// 页面挂载的时候就调用接口获取数据
-onMounted(() => {
-  // 获取工单统计的数据
-  getWorkOrderStatisticsData()
-})
-</script>
 
 <style lang="scss" scoped>
 // TODO: 首页、人效统计、对账统计样式抽出组件

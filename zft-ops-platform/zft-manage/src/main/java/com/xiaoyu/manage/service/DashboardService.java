@@ -2,6 +2,7 @@ package com.xiaoyu.manage.service;
 
 import com.xiaoyu.manage.domain.dto.DashboardDto;
 import com.xiaoyu.manage.domain.vo.HotProductRankingsVO;
+import com.xiaoyu.manage.domain.vo.PartnerNodeTopFiveVO;
 import com.xiaoyu.manage.domain.vo.SalesStatisticsVO;
 import com.xiaoyu.manage.domain.vo.WorkOrderStatisticsVO;
 
@@ -32,4 +33,11 @@ public interface DashboardService {
      * @return 商品热榜
      */
     List<HotProductRankingsVO> getHotProductRankings(DashboardDto dashboardDto);
+
+    /**
+     * 获取合作伙伴节点排名前五和对应的点位数量
+     *
+     * @return 合作商点位数top5视图对象
+     */
+    List<PartnerNodeTopFiveVO> getPartnerNodeTopFive();
 }

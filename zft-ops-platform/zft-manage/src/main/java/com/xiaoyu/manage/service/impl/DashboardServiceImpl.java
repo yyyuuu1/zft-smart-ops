@@ -1,20 +1,21 @@
 package com.xiaoyu.manage.service.impl;
 
 import com.xiaoyu.manage.domain.HotTop10;
+import com.xiaoyu.manage.domain.Node;
+import com.xiaoyu.manage.domain.Partner;
 import com.xiaoyu.manage.domain.Sku;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
 import com.xiaoyu.manage.domain.vo.HotProductRankingsVO;
+import com.xiaoyu.manage.domain.vo.PartnerNodeTopFiveVO;
 import com.xiaoyu.manage.domain.vo.SalesStatisticsVO;
 import com.xiaoyu.manage.domain.vo.WorkOrderStatisticsVO;
-import com.xiaoyu.manage.service.DashboardService;
-import com.xiaoyu.manage.service.IOrderService;
-import com.xiaoyu.manage.service.ISkuService;
-import com.xiaoyu.manage.service.ITaskService;
+import com.xiaoyu.manage.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -29,6 +30,12 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Autowired
     private ISkuService skuService;
+
+    @Autowired
+    private INodeService nodeService;
+
+    @Autowired
+    private IPartnerService partnerService;
 
     /**
      * 获取工单统计信息
@@ -88,5 +95,27 @@ public class DashboardServiceImpl implements DashboardService {
                     .count(hot.getCount())
                     .build();
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * 获取合作伙伴节点排名前五和对应的点位数量
+     *
+     * @return 合作商点位数top5视图对象
+     */
+    @Override
+    public List<PartnerNodeTopFiveVO> getPartnerNodeTopFive() {
+        List<Node> nodes = nodeService.selectNodeList(new Node());
+        return nodes.stream().collect(Collectors.groupingBy(Node::getPartnerId, Collectors.counting())) // 按合作商ID分组并统计点位数
+                .entrySet().stream()
+                .sorted(Map.Entry.<Long, Long>comparingByValue().reversed()) // 按点位数降序排序
+                .limit(5)  // 取前5
+                .map(entry -> {
+                    // map的键就是 合作商id 值就是点位数量
+                    Partner partner = partnerService.selectPartnerById(entry.getKey());
+                    return PartnerNodeTopFiveVO.builder()
+                            .name(partner.getPartnerName())
+                            .nodeCount(Math.toIntExact(entry.getValue()))
+                            .build();
+                }).collect(Collectors.toList());
     }
 }

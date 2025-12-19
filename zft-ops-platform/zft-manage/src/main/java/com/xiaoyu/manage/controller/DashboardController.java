@@ -50,4 +50,14 @@ public class DashboardController {
     public AjaxResult getHotProductRankings(@RequestBody DashboardDto dashboardDto) {
         return success(dashboardService.getHotProductRankings(dashboardDto));
     }
+
+    /**
+     * 获取合作伙伴节点排名前五和对应的点位数量
+     *
+     * @return 合作商点位数top5视图对象
+     */
+    @PostMapping("/getPartnerNodeTopFive")
+    public AjaxResult getPartnerNodeTopFive() {
+        return success(dashboardService.getPartnerNodeTopFive());
+    }
 }

@@ -12,26 +12,6 @@ const dataSourceObj = ref({
   doingWorkOrderCount: 0,
   cancelWorkOrderCount: 0
 });
-const userTaskStats = ref([
-  {
-    total: 6,
-    completedTotal: 4,
-    cancelTotal: 1,
-    progressTotal: 1,
-    workerCount: 16,
-    repair: false,
-    date: null,
-  },
-  {
-    total: 6,
-    completedTotal: 4,
-    cancelTotal: 1,
-    progressTotal: 1,
-    workerCount: 12,
-    repair: true,
-    date: null,
-  },
-]);
 
 // 获取工单统计数据
 const getWorkOrderStatisticsData = async () => {
@@ -64,7 +44,7 @@ onMounted(() => {
         工单统计<span class="sub-title">{{ start }} ~ {{ end }}</span>
       </div>
     </div>
-    <div v-if="userTaskStats.length" class="body">
+    <div class="body">
       <div class="stats">
         <div class="item">
           <div class="num color1 text-shadow1">

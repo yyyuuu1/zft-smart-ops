@@ -1,16 +1,16 @@
 <template>
-<div class="chart">
-  <div id="chartId" ref="EcharRef" class="monitorContainer"></div>
-</div>
+  <div class="chart">
+    <div id="chartId" ref="EcharRef" class="monitorContainer"></div>
+  </div>
 
 </template>
 <script setup>
 import * as echarts from 'echarts';
-import { onMounted } from 'vue';
+import { onMounted, ref, nextTick, watch, onBeforeUnmount } from 'vue';
 const props = defineProps({
   chartOption: {
     type: Object,
-    default: () => {},
+    default: () => { },
   },
 });
 // 坐标轴的颜色
@@ -18,12 +18,22 @@ const axisColor = ref('#D9D9D9');
 const axisColor2 = ref('#999999');
 // 柱条的颜色
 const itemStyleColor = ref('#91B0FF');
+const myChart = ref(null);
 onMounted(() => {
   setOption();
 });
+onBeforeUnmount(() => {
+  if (myChart.value) {
+    myChart.value.dispose();
+    myChart.value = null;
+  }
+});
 const setOption = () => {
   const chartDom = document.getElementById('chartId')
-  const myChart = echarts.init(chartDom)
+  if (!chartDom) return
+  if (!myChart.value) {
+    myChart.value = echarts.init(chartDom)
+  }
   let option = null
   const grid = {
     left: '33',
@@ -46,10 +56,7 @@ const setOption = () => {
           },
         },
         grid: grid,
-        legend: {
-          bottom: 0,
-          data: props.chartOption.legendData,
-        },
+        legend: props.chartOption.legendData ? { bottom: 0, data: props.chartOption.legendData } : undefined,
         xAxis: {
           type: 'category',
           data: props.chartOption.xAxisData,
@@ -107,7 +114,7 @@ const setOption = () => {
           padding: 12,
         },
       };
-      myChart.setOption(option)
+      myChart.value.setOption(option)
     }, 10);
   });
 };
@@ -125,6 +132,13 @@ const getSeriesOption = () => {
     },
   ];
 };
+watch(
+  () => props.chartOption,
+  () => {
+    setOption();
+  },
+  { deep: true }
+);
 </script>
 <style lang="scss" scoped>
 .chart {
@@ -133,20 +147,22 @@ const getSeriesOption = () => {
   width: 50%;
   height: 100%;
 }
+
 .monitorContainer {
   width: 100%;
   height: 300px;
 
-  & > div {
+  &>div {
     &:first-child {
       width: 100% !important;
 
-      & > canvas {
+      &>canvas {
         width: 100% !important;
       }
     }
   }
 }
+
 .show {
   visibility: visible;
 }

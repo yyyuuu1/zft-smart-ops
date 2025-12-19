@@ -108,14 +108,12 @@ public class DashboardServiceImpl implements DashboardService {
                 .entrySet().stream()
                 .sorted(Map.Entry.<Long, Long>comparingByValue().reversed()) // 按点位数降序排序
                 .limit(5)  // 取前5
-                .map(entry -> {
-                    // map的键就是 合作商id 值就是点位数量
-                    Partner partner = partnerService.selectPartnerById(entry.getKey());
-                    return PartnerNodeTopFiveVO.builder()
-                            .name(partner.getPartnerName())
-                            .nodeCount(Math.toIntExact(entry.getValue()))
-                            .build();
-                }).collect(Collectors.toList());
+                // map的键就是 合作商id 值就是点位数量
+                .map(entry -> PartnerNodeTopFiveVO.builder()
+                        .name(partnerService.selectPartnerById(entry.getKey()).getPartnerName())
+                        .nodeCount(Math.toIntExact(entry.getValue()))
+                        .build())
+                .collect(Collectors.toList());
     }
 
     /**

@@ -11,3 +11,6 @@ export const getHotProductRankings = (data) => request.post('/manage/dashboard/g
 
 // 合作商点位数Top5统计
 export const getPartnerNodeTopFive = () => request.post('/manage/dashboard/getPartnerNodeTopFive')
+
+// 异常设备监控统计
+export const getFaultyEquipment = () => request.post('/manage/dashboard/getFaultyEquipment')

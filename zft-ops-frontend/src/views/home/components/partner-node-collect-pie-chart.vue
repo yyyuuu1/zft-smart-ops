@@ -3,29 +3,34 @@
 </template>
 <script setup>
 import * as echarts from 'echarts';
-import { onMounted } from 'vue';
-const width = ref('100%');
-const height = ref('300px');
-const chart = ref('chart');
+import { ref, onMounted, nextTick, watch, onBeforeUnmount } from 'vue';
 const EcharRef = ref(null);
-// 获取父组件数据
 const props = defineProps({
   chartOption: {
     type: Object,
     default: () => ({}),
   },
 });
+const myChart = ref(null);
 onMounted(() => {
   setOption();
 });
+onBeforeUnmount(() => {
+  if (myChart.value) {
+    myChart.value.dispose();
+    myChart.value = null;
+  }
+});
 const setOption = () => {
   const chartDom = document.getElementById('chartTop');
-  const myChart = echarts.init(chartDom);
+  if (!chartDom) return;
+  if (!myChart.value) {
+    myChart.value = echarts.init(chartDom);
+  }
   let option = null;
   nextTick(() => {
     setTimeout(() => {
       option = {
-        // TODO：细节调整，小圈，阴影，线的长度...
         tooltip: {
           trigger: 'item',
           formatter: '{b}<br />总占比：{d}%',
@@ -63,15 +68,23 @@ const setOption = () => {
             roseType: 'radius',
             radius: [33, 100],
             center: ['50%', '50%'],
-            data: props.chartOption.seriesData,
+            data: props.chartOption.seriesData || [],
             animationEasing: 'cubicInOut',
             animationDuration: 2600,
+            animationDurationUpdate: 800,
           },
         ],
         color: ['#85A7FF', '#99EBBD', '#FFB18B', '#C6EBFF', '#BECCE6'],
       };
-      myChart.setOption(option);
+      myChart.value.setOption(option);
     }, 10);
   });
 };
+watch(
+  () => props.chartOption,
+  () => {
+    setOption();
+  },
+  { deep: true }
+);
 </script>

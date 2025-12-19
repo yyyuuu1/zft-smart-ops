@@ -8,3 +8,6 @@ export const getSalesStatistics = (data) => request.post('/manage/dashboard/getS
 
 // 商品热榜前10统计
 export const getHotProductRankings = (data) => request.post('/manage/dashboard/getHotProductRankings', data)
+
+// 合作商点位数Top5统计
+export const getPartnerNodeTopFive = () => request.post('/manage/dashboard/getPartnerNodeTopFive')

@@ -1,6 +1,5 @@
 package com.xiaoyu.manage.service.impl;
 
-import com.alibaba.excel.annotation.format.DateTimeFormat;
 import com.xiaoyu.common.constant.ZftContants;
 import com.xiaoyu.manage.domain.*;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
@@ -10,9 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,9 +35,6 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Autowired
     private IVendingMachineService vendingMachineService;
-
-    @Autowired
-    private IRegionService regionService;
 
     /**
      * 获取工单统计信息

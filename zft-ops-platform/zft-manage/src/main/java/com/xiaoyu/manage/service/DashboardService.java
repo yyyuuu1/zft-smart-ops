@@ -1,10 +1,7 @@
 package com.xiaoyu.manage.service;
 
 import com.xiaoyu.manage.domain.dto.DashboardDto;
-import com.xiaoyu.manage.domain.vo.HotProductRankingsVO;
-import com.xiaoyu.manage.domain.vo.PartnerNodeTopFiveVO;
-import com.xiaoyu.manage.domain.vo.SalesStatisticsVO;
-import com.xiaoyu.manage.domain.vo.WorkOrderStatisticsVO;
+import com.xiaoyu.manage.domain.vo.*;
 
 import java.util.List;
 
@@ -40,4 +37,11 @@ public interface DashboardService {
      * @return 合作商点位数top5视图对象
      */
     List<PartnerNodeTopFiveVO> getPartnerNodeTopFive();
+
+    /**
+     * 获取异常设备
+     *
+     * @return 异常设备集合
+     */
+    List<FaultyEquipmentVO> getFaultyEquipment();
 }

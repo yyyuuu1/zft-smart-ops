@@ -60,4 +60,14 @@ public class DashboardController {
     public AjaxResult getPartnerNodeTopFive() {
         return success(dashboardService.getPartnerNodeTopFive());
     }
+
+    /**
+     * 获取异常设备
+     *
+     * @return 异常设备
+     */
+    @PostMapping("/getFaultyEquipment")
+    public AjaxResult getFaultyEquipment() {
+        return success(dashboardService.getFaultyEquipment());
+    }
 }

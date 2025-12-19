@@ -1,19 +1,18 @@
 package com.xiaoyu.manage.service.impl;
 
-import com.xiaoyu.manage.domain.HotTop10;
-import com.xiaoyu.manage.domain.Node;
-import com.xiaoyu.manage.domain.Partner;
-import com.xiaoyu.manage.domain.Sku;
+import com.alibaba.excel.annotation.format.DateTimeFormat;
+import com.xiaoyu.common.constant.ZftContants;
+import com.xiaoyu.manage.domain.*;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
-import com.xiaoyu.manage.domain.vo.HotProductRankingsVO;
-import com.xiaoyu.manage.domain.vo.PartnerNodeTopFiveVO;
-import com.xiaoyu.manage.domain.vo.SalesStatisticsVO;
-import com.xiaoyu.manage.domain.vo.WorkOrderStatisticsVO;
+import com.xiaoyu.manage.domain.vo.*;
 import com.xiaoyu.manage.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +35,12 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Autowired
     private IPartnerService partnerService;
+
+    @Autowired
+    private IVendingMachineService vendingMachineService;
+
+    @Autowired
+    private IRegionService regionService;
 
     /**
      * 获取工单统计信息
@@ -117,5 +122,23 @@ public class DashboardServiceImpl implements DashboardService {
                             .nodeCount(Math.toIntExact(entry.getValue()))
                             .build();
                 }).collect(Collectors.toList());
+    }
+
+    /**
+     * 获取异常设备
+     *
+     * @return 异常设备集合
+     */
+    @Override
+    public List<FaultyEquipmentVO> getFaultyEquipment() {
+        // 查询所有的售货机 这里我们认为 只要不是运营中的设备就是异常设备
+        List<VendingMachineVo> vendingMachineVoList = vendingMachineService.selectVendingMachineVoList(new VendingMachine());
+        return vendingMachineVoList.stream()
+                .filter(vm -> !vm.getVmStatus().equals(ZftContants.VM_STATUS_RUNNING)) // 过滤掉运行中的售货机
+                .map(vo -> FaultyEquipmentVO.builder() // 将数据映射为异常设备视图对象返回
+                        .address(vo.getAddr())
+                        .innerCode(vo.getInnerCode())
+                        .faultTime(vo.getLastSupplyTime().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime()).build())
+                .collect(Collectors.toList());
     }
 }

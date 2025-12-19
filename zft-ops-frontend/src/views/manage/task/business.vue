@@ -36,7 +36,7 @@
       </el-table-column>
       <el-table-column label="工单状态" align="center" prop="taskStatus">
         <template #default="scope">
-          <dict-tag :options="task_status" :value="scope.row.taskStatus" />
+          <dict-tag :options="task_status" :value="scope.row.execStatus" />
         </template>
       </el-table-column>
       <el-table-column label="运营人员" align="center" prop="userName" />

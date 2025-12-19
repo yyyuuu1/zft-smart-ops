@@ -1,8 +1,11 @@
 package com.xiaoyu.manage.domain;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.xiaoyu.common.annotation.Excel;
 import com.xiaoyu.common.core.domain.BaseEntity;
 import lombok.Data;
+
+import java.time.LocalDateTime;
 
 /**
  * 工单对象 tb_task
@@ -85,4 +88,16 @@ public class Task extends BaseEntity {
      */
     @Excel(name = "地址")
     private String addr;
+
+
+    /**
+     * 工单执行状态
+     */
+    private Integer execStatus;
+
+    /**
+     * 工单执行完成时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime completeTime;
 }

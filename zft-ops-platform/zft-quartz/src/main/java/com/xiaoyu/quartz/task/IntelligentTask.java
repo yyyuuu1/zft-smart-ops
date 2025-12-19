@@ -20,4 +20,8 @@ public class IntelligentTask {
     public void intelligentSchedulingResetTask() {
         autoTask.resetAutoCreateCountAndThreshold();
     }
+
+    public void autoCompleteTask() {
+        autoTask.autoCompleteTask();
+    }
 }

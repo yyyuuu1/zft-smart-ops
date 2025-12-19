@@ -35,7 +35,9 @@
                assignor_id,
                addr,
                create_time,
-               update_time
+               update_time,
+               exec_status,
+               complete_time
         from tb_task
     </sql>
 
@@ -138,6 +140,8 @@
             <if test="addr != null">addr = #{addr},</if>
             <if test="createTime != null">create_time = #{createTime},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="execStatus != null">exec_status = #{execStatus},</if>
+            <if test="completeTime != null">complete_time = #{completeTime},</if>
         </trim>
         where task_id = #{taskId}
     </update>

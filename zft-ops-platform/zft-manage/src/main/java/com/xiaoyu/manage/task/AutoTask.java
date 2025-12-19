@@ -1,16 +1,25 @@
 package com.xiaoyu.manage.task;
 
 import com.xiaoyu.common.constant.ZftContants;
+import com.xiaoyu.common.utils.DateUtils;
 import com.xiaoyu.manage.domain.*;
 import com.xiaoyu.manage.domain.dto.TaskDetailsDto;
 import com.xiaoyu.manage.domain.dto.TaskDto;
 import com.xiaoyu.manage.domain.vo.ChannelVo;
+import com.xiaoyu.manage.domain.vo.TaskVo;
+import com.xiaoyu.manage.mapper.ChannelMapper;
 import com.xiaoyu.manage.service.*;
 import com.xiaoyu.manage.task.allocator.AdvancedEmployeeAllocator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +46,13 @@ public class AutoTask {
     private IEmpService empService;
 
     @Autowired
+    private ChannelMapper channelMapper;
+
+    @Autowired
     private AdvancedEmployeeAllocator employeeAllocator;
+
+    @Autowired
+    private ThreadPoolTaskExecutor threadPoolTaskExecutor;
 
     // 该集合用于存储达到阈值的售货机编码
     private final Set<String> innerCodes = new HashSet<>();
@@ -214,5 +229,104 @@ public class AutoTask {
                 vendingMachineService.updateVendingMachine(vendingMachine);
             }
         });*/
+    }
+
+    /**
+     * 自动完成任务（异步仿真执行流程）
+     * 说明：
+     * - 查询所有未完成工单（execStatus != 完成）
+     * - 为每个工单异步调度两个阶段：
+     * 1) 随机延迟进入执行中（execStatus=进行）
+     * 2) 再随机延迟完成（execStatus=完成），并根据工单类型执行关联业务：
+     * - 投放工单：设备状态更新为运营
+     * - 补货工单：清空所有货道后补满到最大容量，同时更新补货时间
+     * - 维修工单：维持设备运营状态（不更改设备状态）
+     * - 撤机工单：设备状态更新为撤机
+     */
+    // @Scheduled(cron = "0 0/30 8-20 * * ?") // 每天早上8点到晚上8点每个半小时执行一次
+    public void autoCompleteTask() {
+        List<Task> taskList = taskService.selectTaskList(new Task());
+        taskList = taskList.stream()
+                .filter(task -> task.getExecStatus() == null || task.getExecStatus() != Math.toIntExact(ZftContants.TASK_STATUS_FINISH))
+                .collect(Collectors.toList());
+
+        for (Task task : taskList) {
+            int startDelayMinutes = ThreadLocalRandom.current().nextInt(0, 6);   // 0~5分钟后进入执行中
+            int finishDelayMinutes = ThreadLocalRandom.current().nextInt(2, 11); // 2~10分钟后完成
+
+            CompletableFuture.runAsync(() -> {
+                        Task progressUpdate = new Task();
+                        progressUpdate.setTaskId(task.getTaskId());
+                        progressUpdate.setExecStatus(Math.toIntExact(ZftContants.TASK_STATUS_PROGRESS));
+                        taskService.updateTask(progressUpdate);
+                    }, CompletableFuture.delayedExecutor(startDelayMinutes, TimeUnit.MINUTES, threadPoolTaskExecutor))
+                    .thenRunAsync(() -> {
+                        try {
+                            String innerCode = task.getInnerCode();
+                            Long productTypeId = task.getProductTypeId();
+
+                            if (productTypeId != null && innerCode != null) {
+                                if (productTypeId.equals(ZftContants.TASK_TYPE_DEPLOY)) {
+                                    // 投放工单：设置设备状态为运营
+                                    VendingMachine vm = new VendingMachine();
+                                    vm.setInnerCode(innerCode);
+                                    vm.setVmStatus(ZftContants.VM_STATUS_RUNNING);
+                                    vm.setUpdateTime(DateUtils.getNowDate());
+                                    vendingMachineService.updateVendingMachine(vm);
+                                } else if (productTypeId.equals(ZftContants.TASK_TYPE_SUPPLY)) {
+                                    // 补货工单：先清空后补满所有货道
+                                    List<ChannelVo> channelVos = channelService.selectChannelVoListByInnerCode(innerCode);
+                                    if (channelVos != null && !channelVos.isEmpty()) {
+                                        List<Channel> emptyList = channelVos.stream().map(vo -> {
+                                            Channel ch = new Channel();
+                                            ch.setId(vo.getId());
+                                            ch.setCurrentCapacity(0L);
+                                            ch.setUpdateTime(DateUtils.getNowDate());
+                                            return ch;
+                                        }).collect(Collectors.toList());
+                                        channelMapper.updateBatchChannel(emptyList);
+
+                                        List<Channel> fillList = channelVos.stream().map(vo -> {
+                                            Channel ch = new Channel();
+                                            ch.setId(vo.getId());
+                                            ch.setCurrentCapacity(vo.getMaxCapacity());
+                                            ch.setLastSupplyTime(DateUtils.getNowDate());
+                                            ch.setUpdateTime(DateUtils.getNowDate());
+                                            return ch;
+                                        }).collect(Collectors.toList());
+                                        channelMapper.updateBatchChannel(fillList);
+                                    }
+                                    // 更新设备最近补货时间
+                                    VendingMachine vm = new VendingMachine();
+                                    vm.setInnerCode(innerCode);
+                                    vm.setLastSupplyTime(DateUtils.getNowDate());
+                                    vm.setUpdateTime(DateUtils.getNowDate());
+                                    vendingMachineService.updateVendingMachine(vm);
+                                } else if (productTypeId.equals(ZftContants.TASK_TYPE_REPAIR)) {
+                                    // 维修工单：维持运营，不变更设备状态
+                                } else if (productTypeId.equals(ZftContants.TASK_TYPE_REVOKE)) {
+                                    // 撤机工单：设置设备状态为撤机
+                                    VendingMachine vm = new VendingMachine();
+                                    vm.setInnerCode(innerCode);
+                                    vm.setVmStatus(ZftContants.VM_STATUS_REVOKE);
+                                    vm.setUpdateTime(DateUtils.getNowDate());
+                                    vendingMachineService.updateVendingMachine(vm);
+                                }
+                            }
+                        } catch (Exception e) {
+                            log.error("自动完成任务业务处理异常, taskId={}, error={}", task.getTaskId(), e.getMessage(), e);
+                        }
+
+                        Task finishUpdate = new Task();
+                        finishUpdate.setTaskId(task.getTaskId());
+                        finishUpdate.setExecStatus(Math.toIntExact(ZftContants.TASK_STATUS_FINISH));
+                        finishUpdate.setCompleteTime(LocalDateTime.now());
+                        taskService.updateTask(finishUpdate);
+                    }, CompletableFuture.delayedExecutor(finishDelayMinutes, TimeUnit.MINUTES, threadPoolTaskExecutor))
+                    .exceptionally(ex -> {
+                        log.error("自动完成任务处理异常, taskId={}, error={}", task.getTaskId(), ex.getMessage(), ex);
+                        return null;
+                    });
+        }
     }
 }

@@ -21,4 +21,9 @@ public class DashboardDto {
      */
     @DateTimeFormat("yyyy-MM-dd")
     private String endTime;
+
+    /**
+     * 统计类型 仅销售额趋势图 销售额分布使用到
+     */
+    private Integer statType;
 }

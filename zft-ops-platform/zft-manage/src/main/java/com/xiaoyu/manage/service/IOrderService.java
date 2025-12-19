@@ -3,6 +3,8 @@ package com.xiaoyu.manage.service;
 import com.xiaoyu.manage.domain.HotTop10;
 import com.xiaoyu.manage.domain.Order;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
+import com.xiaoyu.manage.domain.vo.SalesAmountByRegionVO;
+import com.xiaoyu.manage.domain.vo.SalesAmountTrendVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
@@ -95,4 +97,20 @@ public interface IOrderService {
      * @return 商品热榜
      */
     List<HotTop10> selectTop10HotProduct(@Param("dashboardDto") DashboardDto dashboardDto);
+
+    /**
+     * 获取销售额趋势
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额趋势
+     */
+    List<SalesAmountTrendVO> selectSalesAmountTrend(DashboardDto dashboardDto);
+
+    /**
+     * 获取销售额分布
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额分布
+     */
+    List<SalesAmountByRegionVO> selectSalesAmountByRegion(DashboardDto dashboardDto);
 }

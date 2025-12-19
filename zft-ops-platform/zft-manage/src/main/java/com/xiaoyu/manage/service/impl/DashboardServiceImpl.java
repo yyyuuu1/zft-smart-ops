@@ -141,4 +141,26 @@ public class DashboardServiceImpl implements DashboardService {
                         .faultTime(vo.getLastSupplyTime().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime()).build())
                 .collect(Collectors.toList());
     }
+
+    /**
+     * 获取销售额趋势
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额趋势视图对象
+     */
+    @Override
+    public List<SalesAmountTrendVO> getSalesAmountTrend(DashboardDto dashboardDto) {
+        return orderService.selectSalesAmountTrend(dashboardDto);
+    }
+
+    /**
+     * 获取销售额分布
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额分布视图对象
+     */
+    @Override
+    public List<SalesAmountByRegionVO> getSalesAmountByRegion(DashboardDto dashboardDto) {
+        return orderService.selectSalesAmountByRegion(dashboardDto);
+    }
 }

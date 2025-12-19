@@ -44,4 +44,20 @@ public interface DashboardService {
      * @return 异常设备集合
      */
     List<FaultyEquipmentVO> getFaultyEquipment();
+
+    /**
+     * 获取销售额趋势
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额趋势视图对象
+     */
+    List<SalesAmountTrendVO> getSalesAmountTrend(DashboardDto dashboardDto);
+
+    /**
+     * 获取销售额分布
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额分布视图对象
+     */
+    List<SalesAmountByRegionVO> getSalesAmountByRegion(DashboardDto dashboardDto);
 }

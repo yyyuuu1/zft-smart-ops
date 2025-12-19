@@ -6,6 +6,8 @@ import com.xiaoyu.manage.domain.Order;
 import com.xiaoyu.manage.domain.dto.DashboardDto;
 import com.xiaoyu.manage.mapper.OrderMapper;
 import com.xiaoyu.manage.service.IOrderService;
+import com.xiaoyu.manage.domain.vo.SalesAmountByRegionVO;
+import com.xiaoyu.manage.domain.vo.SalesAmountTrendVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -134,5 +136,27 @@ public class OrderServiceImpl implements IOrderService {
     @Override
     public List<HotTop10> selectTop10HotProduct(DashboardDto dashboardDto) {
         return orderMapper.selectTop10HotProduct(dashboardDto);
+    }
+
+    /**
+     * 获取销售金额趋势
+     *
+     * @param dashboardDto 筛选参数
+     * @return 趋势信息
+     */
+    @Override
+    public List<SalesAmountTrendVO> selectSalesAmountTrend(DashboardDto dashboardDto) {
+        return orderMapper.selectSalesAmountTrend(dashboardDto);
+    }
+
+    /**
+     * 获取销售金额区域分布
+     *
+     * @param dashboardDto 筛选参数
+     * @return 区域分布信息
+     */
+    @Override
+    public List<SalesAmountByRegionVO> selectSalesAmountByRegion(DashboardDto dashboardDto) {
+        return orderMapper.selectSalesAmountByRegion(dashboardDto);
     }
 }

@@ -122,6 +122,30 @@
         limit 10
     </select>
 
+    <!-- 获取销售额统计 -->
+    <select id="selectSalesAmountTrend" resultType="com.xiaoyu.manage.domain.vo.SalesAmountTrendVO">
+        select
+            if(#{statType} = 2, date_format(create_time, '%Y-%m'), date_format(create_time, '%Y-%m-%d')) as time,
+            sum(amount) as amount
+        from tb_order
+        where create_time between #{startTime} and #{endTime}
+          and pay_status = 1
+          and status = 1
+        group by if(#{statType} = 2, date_format(create_time, '%Y-%m'), date_format(create_time, '%Y-%m-%d'))
+        order by time
+    </select>
+
+    <!-- 获取销售额分布 -->
+    <select id="selectSalesAmountByRegion" resultType="com.xiaoyu.manage.domain.vo.SalesAmountByRegionVO">
+        select region_name as regionName, sum(amount) as amount
+        from tb_order
+        where create_time between #{startTime} and #{endTime}
+          and pay_status = 1
+          and status = 1
+          and region_name is not null
+        group by region_name
+        order by amount desc
+    </select>
 
     <insert id="insertOrder" parameterType="Order">
         insert into tb_order

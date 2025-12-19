@@ -70,4 +70,26 @@ public class DashboardController {
     public AjaxResult getFaultyEquipment() {
         return success(dashboardService.getFaultyEquipment());
     }
+
+    /**
+     * 获取销售额趋势
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额趋势视图对象
+     */
+    @PostMapping("/getSalesAmountTrend")
+    public AjaxResult getSalesAmountTrend(@RequestBody DashboardDto dashboardDto) {
+        return success(dashboardService.getSalesAmountTrend(dashboardDto));
+    }
+
+    /**
+     * 获取销售额分布
+     *
+     * @param dashboardDto 筛选参数
+     * @return 销售额分布视图对象
+     */
+    @PostMapping("/getSalesAmountByRegion")
+    public AjaxResult getSalesAmountByRegion(@RequestBody DashboardDto dashboardDto) {
+        return success(dashboardService.getSalesAmountByRegion(dashboardDto));
+    }
 }

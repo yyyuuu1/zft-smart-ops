@@ -11,13 +11,15 @@
   </div>
 </template>
 <script setup>
-import { onMounted } from 'vue';
+import { ref } from 'vue';
 // 定义变量
 const groupList = ref([
   { label: '周', value: 'week' },
   { label: '月', value: 'month' },
   { label: '年', value: 'year' },
 ]);
+const checkedIndex = ref(0);
+const emit = defineEmits(['handleChange']);
 //触发日期
 const handleChange = (index)=>{
     if(checkedIndex.value===index){

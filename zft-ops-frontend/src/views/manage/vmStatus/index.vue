@@ -45,8 +45,46 @@
       v-model:limit="queryParams.pageSize" @pagination="getList" />
 
     <!-- 查看设备详情对话款 -->
-    <el-dialog :title="title" v-model="open" width="500px" append-to-body>
- 
+    <el-dialog :title="title" v-model="open" width="600px" append-to-body class="device-detail-dialog">
+      <div class="device-detail-content">
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="设备编号" width="120px">
+            <span class="detail-value">{{ form.innerCode }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="设备型号" width="120px">
+            <span class="detail-value">{{ getVmTypeName(form.vmTypeId) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="设备容量" width="120px">
+            <span class="detail-value">{{ form.channelMaxCapacity }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="点位" width="120px">
+            <span class="detail-value">{{ getNodeName(form.nodeId) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="详细地址" width="120px">
+            <span class="detail-value">{{ form.addr }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="区域" width="120px">
+            <span class="detail-value">{{ getRegionName(form.regionId) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="合作商" width="120px">
+            <span class="detail-value">{{ getPartnerName(form.partnerId) }}</span>
+          </el-descriptions-item>
+          <!-- <el-descriptions-item label="业务类型" width="120px">
+            <dict-tag :options="vm_business_type" :value="form.businessType" />
+          </el-descriptions-item> -->
+          <el-descriptions-item label="设备状态" width="120px">
+            <dict-tag :options="vm_status" :value="form.vmStatus" />
+          </el-descriptions-item>
+          <el-descriptions-item label="最后供货时间" width="120px">
+            <span class="detail-value">{{ form.lastSupplyTime ? parseTime(form.lastSupplyTime, '{y}-{m}-{d} {h}:{i}:{s}') : '' }}</span>
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="cancel">关 闭</el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -61,7 +99,7 @@ import { loadAllParams } from '@/api/page'
 import { onMounted } from 'vue'
 
 const { proxy } = getCurrentInstance();
-const { vm_status } = proxy.useDict('vm_status');
+const { vm_status, vm_business_type } = proxy.useDict('vm_status', 'vm_business_type');
 
 const vmList = ref([]);
 const open = ref(false);
@@ -101,6 +139,27 @@ const data = reactive({
 });
 
 const { queryParams, form, rules } = toRefs(data);
+
+// 辅助函数：根据ID获取关联数据的名称
+const getVmTypeName = (id) => {
+  const vmType = vmTypeList.value.find(item => item.id === id);
+  return vmType ? vmType.name : '';
+};
+
+const getNodeName = (id) => {
+  const node = nodeList.value.find(item => item.id === id);
+  return node ? node.nodeName : '';
+};
+
+const getRegionName = (id) => {
+  const region = regionList.value.find(item => item.id === id);
+  return region ? region.regionName : '';
+};
+
+const getPartnerName = (id) => {
+  const partner = partnerList.value.find(item => item.id === id);
+  return partner ? partner.partnerName : '';
+};
 
 /** 查询设备管理列表 */
 function getList() {
@@ -255,4 +314,77 @@ onMounted(() => {
   getList()
 })
 
+// 添加parseTime函数
+const parseTime = (time, cFormat) => {
+  if (arguments.length === 0 || !time) {
+    return null
+  }
+  const format = cFormat || '{y}-{m}-{d} {h}:{i}:{s}'
+  let date
+  if (typeof time === 'object') {
+    date = time
+  } else {
+    if ((typeof time === 'string') && (/^[0-9]+$/.test(time))) {
+      time = parseInt(time)
+    } else if (typeof time === 'string') {
+      time = time.replace(new RegExp(/-/gm), '/')
+    }
+    if ((typeof time === 'number') && (time.toString().length === 10)) {
+      time = time * 1000
+    }
+    date = new Date(time)
+  }
+  const formatObj = {
+    y: date.getFullYear(),
+    m: date.getMonth() + 1,
+    d: date.getDate(),
+    h: date.getHours(),
+    i: date.getMinutes(),
+    s: date.getSeconds(),
+    a: date.getDay()
+  }
+  const time_str = format.replace(/{(y|m|d|h|i|s|a)+}/g, (result, key) => {
+    let value = formatObj[key]
+    // Note: getDay() returns 0 on Sunday
+    if (key === 'a') { return ['日', '一', '二', '三', '四', '五', '六'][value] }
+    if (result.length > 0 && value < 10) {
+      value = '0' + value
+    }
+    return value || 0
+  })
+  return time_str
+}
+
 </script>
+
+<style lang="scss">
+.device-detail-dialog {
+  .el-dialog__body {
+    padding: 20px;
+  }
+
+  .device-detail-content {
+    max-height: 60vh;
+    overflow-y: auto;
+
+    .el-descriptions {
+      .el-descriptions__label {
+        background-color: #f5f7fa;
+        font-weight: bold;
+        color: #606266;
+      }
+
+      .el-descriptions__content {
+        .detail-value {
+          color: #303133;
+          font-weight: normal;
+        }
+
+        .el-tag {
+          margin-right: 4px;
+        }
+      }
+    }
+  }
+}
+</style>

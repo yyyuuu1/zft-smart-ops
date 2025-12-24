@@ -76,7 +76,24 @@ const setOption = () => {
             align: 'center',
             color: axisColor2.value,
             formatter: function (value) {
-              return value.length > 3 ? value.substring(0, 3) + '\n...' : value;
+              let displayValue = value;
+              
+              // 如果包含市，提取市后面的区域名
+              if (value.includes('市')) {
+                const afterCity = value.split('市')[1];
+                if (afterCity) {
+                  displayValue = afterCity;
+                }
+              }
+              
+              // 提取最后一个“区”、“县”或“旗”之前的内容
+              const lastDistrict = displayValue.match(/(.+?)(区|县|旗)(?!.*区|.*县|.*旗)/);
+              if (lastDistrict) {
+                displayValue = lastDistrict[1] + lastDistrict[2];
+              }
+              
+              // 如果超过3个字符则截断并添加换行
+              return displayValue.length > 3 ? displayValue.substring(0, 3) + '\n...' : displayValue;
             },
           },
         },

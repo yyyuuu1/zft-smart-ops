@@ -68,6 +68,7 @@
         <where>
             <if test="task.taskCode != null and task.taskCode != ''">and task_code = #{task.taskCode}</if>
             <if test="task.taskStatus != null">and task_status = #{task.taskStatus}</if>
+            <if test="task.execStatus != null">and exec_status = #{task.execStatus}</if>
             <if test="task.createType != null">and create_type = #{task.createType}</if>
             <if test="task.innerCode != null and task.innerCode != ''">and inner_code = #{task.innerCode}</if>
             <if test="task.userId != null">and user_id = #{task.userId}</if>

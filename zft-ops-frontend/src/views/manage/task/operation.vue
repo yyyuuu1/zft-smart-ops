@@ -46,9 +46,12 @@
       <el-table-column label="运维人员" align="center" prop="userName" />
       <el-table-column label="创建时间" align="center" prop="createTime" width="180">
         <template #default="scope">
-          <span>{{
-            parseTime(scope.row.createTime, '{y}-{m}-{d} {h}:{i}:{s}')
-          }}</span>
+          <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d} {h}:{i}:{s}') }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="完成时间" align="center" prop="completeTime" width="180">
+        <template #default="scope">
+          <span>{{ parseTime(scope.row.completeTime, '{y}-{m}-{d} {h}:{i}:{s}') }}</span>
         </template>
       </el-table-column>
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">

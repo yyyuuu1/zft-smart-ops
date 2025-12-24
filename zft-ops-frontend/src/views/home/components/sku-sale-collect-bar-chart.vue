@@ -111,6 +111,10 @@ const setOption = () => {
           },
           axisLabel: {
             color: axisColor2.value,
+            formatter: function (value) {
+              // 数据已在series中从分转换为元，直接格式化显示
+              return '¥' + (value).toFixed(2);
+            }
           },
           splitLine: {
             lineStyle: {
@@ -121,7 +125,10 @@ const setOption = () => {
         series: getSeriesOption(),
         // TODO：细节调整
         tooltip: {
-          formatter: '销售额：{c}<br />{b}',
+          formatter: function(params) {
+            // 由于数据已经从分转换为元，直接显示即可
+            return '销售额：' + (params.value).toFixed(2) + '<br />' + params.name;
+          },
           backgroundColor: '#FFFFFF',
           borderColor: '#eef3f8',
           borderWidth: 1,
@@ -139,7 +146,7 @@ const getSeriesOption = () => {
   return [
     {
       type: 'bar',
-      data: props.chartOption.seriesData,
+      data: props.chartOption.seriesData.map(item => typeof item === 'number' ? item / 100 : item),
       itemStyle: {
         color: itemStyleColor.value,
         barBorderRadius: [4, 4, 0, 0],

@@ -14,6 +14,7 @@ const lineChartOption = ref({
   seriesData: [],
   yAxisName: '单位：元',
 });
+
 const collectType = ref(1);
 const barChartOption = ref({
   legendData: ['销售额'],

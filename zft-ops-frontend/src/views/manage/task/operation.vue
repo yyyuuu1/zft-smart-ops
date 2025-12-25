@@ -4,8 +4,8 @@
       <el-form-item label="工单编号" prop="taskCode">
         <el-input v-model="queryParams.taskCode" placeholder="请输入工单编号" clearable @keyup.enter="handleQuery" />
       </el-form-item>
-      <el-form-item label="工单状态" prop="execStatus">
-        <el-select v-model="queryParams.execStatus" placeholder="请选择工单状态" clearable>
+      <el-form-item label="工单状态" prop="taskStatus">
+        <el-select v-model="queryParams.taskStatus" placeholder="请选择工单状态" clearable>
           <el-option v-for="dict in task_status" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
@@ -33,9 +33,9 @@
           <dict-tag :options="task_create_type" :value="scope.row.createType" />
         </template>
       </el-table-column>
-      <el-table-column label="工单状态" align="center" prop="execStatus">
+      <el-table-column label="工单状态" align="center" prop="taskStatus">
         <template #default="scope">
-          <dict-tag :options="task_status" :value="scope.row.execStatus" />
+          <dict-tag :options="task_status" :value="scope.row.taskStatus" />
         </template>
       </el-table-column>
       <el-table-column label="运维人员" align="center" prop="userName" />
@@ -132,7 +132,7 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     taskCode: null,
-    execStatus: null,
+    taskStatus: null,
     createType: null,
     innerCode: null,
     userId: null,
@@ -183,7 +183,7 @@ function reset() {
   form.value = {
     taskId: null,
     taskCode: null,
-    execStatus: null,
+    taskStatus: null,
     createType: null,
     innerCode: null,
     userId: null,

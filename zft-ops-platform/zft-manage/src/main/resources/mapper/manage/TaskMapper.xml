@@ -165,14 +165,14 @@
     <select id="countCompletedTasksByEmp" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM tb_task
         WHERE user_id = #{empId}
-        AND task_status = 4 <!-- 4表示已完成 -->
+        AND exec_status = 4 <!-- 4表示已完成 -->
     </select>
 
     <!-- 统计员工当前未完成任务数量 -->
     <select id="countCurrentTasksByEmp" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM tb_task
         WHERE user_id = #{empId}
-        AND task_status IN (2, 3) <!-- 2-已分配,3-进行中 -->
+        AND exec_status IN (2, 3) <!-- 2-已分配,3-进行中 -->
     </select>
 
     <!-- 统计员工总任务数量 -->
@@ -185,7 +185,7 @@
     <select id="countSuccessfulTasksByEmp" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM tb_task
         WHERE user_id = #{empId}
-        AND task_status = 4
+        AND exec_status = 4
         AND quality_score >= 6.0 <!-- 质量评分6分以上算成功 -->
     </select>
 
@@ -195,7 +195,7 @@
         FROM tb_task t
                  JOIN tb_vending_machine vm ON t.inner_code = vm.inner_code
         WHERE t.user_id = #{empId}
-          AND t.task_status = 4
+          AND t.exec_status = 4
           AND t.quality_score >= 7.0
         GROUP BY vm.vm_type_id
         HAVING COUNT(*) >= 2
@@ -206,7 +206,7 @@
         SELECT AVG(TIMESTAMPDIFF(HOUR, create_time, complete_time))
         FROM tb_task
         WHERE user_id = #{empId}
-          AND task_status = 4
+          AND exec_status = 4
           AND complete_time IS NOT NULL
           AND complete_time > create_time
     </select>
@@ -216,7 +216,7 @@
         SELECT AVG(quality_score)
         FROM tb_task
         WHERE user_id = #{empId}
-          AND task_status = 4
+          AND exec_status = 4
           AND quality_score IS NOT NULL
     </select>
 
@@ -224,16 +224,16 @@
     <select id="countTodayTasksByEmp" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM tb_task
         WHERE user_id = #{empId}
-          AND task_status = 4
+          AND exec_status = 4
           AND DATE(complete_time) = CURDATE()
     </select>
 
     <!-- 统计工单数量 -->
     <select id="selectWorkOrderCount" resultType="com.xiaoyu.manage.domain.vo.WorkOrderStatisticsVO">
         select count(*)                             as workOrderCount,
-               sum(IF(task_status = 4, 1, 0))       as completeWorkOrderCount,
-               sum(IF(task_status in (2, 3), 1, 0)) as doingWorkOrderCount,
-               sum(IF(task_status = 3, 1, 0))       as cancelWorkOrderCount
+               sum(IF(exec_status = 4, 1, 0))       as completeWorkOrderCount,
+               sum(IF(exec_status in (2, 3), 1, 0)) as doingWorkOrderCount,
+               sum(IF(exec_status = 3, 1, 0))       as cancelWorkOrderCount
         from tb_task
         where create_time between #{dashboardDto.startTime} and #{dashboardDto.endTime}
     </select>

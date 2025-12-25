@@ -87,6 +87,29 @@ public class AutoTask {
             // 判断设备容量是否小于阈值
             if (currentTotalCapacity < thresholdValue) {
                 // 如果能进这个if判断,说明售货机需要补货,需要创建补货工单
+                Task query = new Task();
+                query.setInnerCode(machine.getInnerCode());
+                query.setProductTypeId(ZftContants.TASK_TYPE_SUPPLY);
+                List<Task> existingTasks = taskService.selectTaskList(query);
+                // 检查是否存在未完成的补货工单
+                boolean hasUnfinishedSupplyTask = Optional.ofNullable(existingTasks).orElseGet(List::of).stream()
+                        .anyMatch(t -> {
+                            Long status = t.getTaskStatus(); // 获取工单状态  
+                            Integer exec = t.getExecStatus(); // 获取执行状态
+                            // 检查工单是否未被取消（状态为null或不等于取消状态）
+                            boolean notCanceled = status == null || !status.equals(ZftContants.TASK_STATUS_CANCEL);
+                            // 检查工单状态是否未完成（状态为null或不等于完成状态）
+                            boolean notFinishedByStatus = status == null || !status.equals(ZftContants.TASK_STATUS_FINISH);
+                            // 检查执行状态是否未完成（执行状态为null或不等于完成状态）
+                            boolean notFinishedByExec = exec == null || !exec.equals(Math.toIntExact(ZftContants.TASK_STATUS_FINISH));
+                            // 检查工单是否为创建或进行中状态
+                            boolean isCreateOrProgress = status == null || status.equals(ZftContants.TASK_STATUS_CREATE) || status.equals(ZftContants.TASK_STATUS_PROGRESS);
+                            // 综合判断：未取消且未完成且为创建或进行中状态
+                            return notCanceled && (notFinishedByStatus && notFinishedByExec) && isCreateOrProgress;
+                        });
+                if (hasUnfinishedSupplyTask) {
+                    continue;
+                }
                 try {
                     // 构建taskDto对象
                     TaskDto taskDto = buildTaskDto(machine.getInnerCode());
@@ -120,15 +143,17 @@ public class AutoTask {
         taskDto.setCreateType(ZftContants.AUTO_CREATE_TASK); // 0表示自动创建
         // 处理 工单详情(只有补货工单才会涉及)
         List<ChannelVo> channelVos = channelService.selectChannelVoListByInnerCode(innerCode);
-        List<TaskDetailsDto> detailsDtoList = channelVos.stream().map(channelVo -> {
-            TaskDetailsDto detailsDto = new TaskDetailsDto();
-            detailsDto.setChannelCode(channelVo.getChannelCode());
-            detailsDto.setExpectCapacity(channelVo.getMaxCapacity());
-            detailsDto.setSkuId(channelVo.getSkuId());
-            detailsDto.setSkuName(Optional.ofNullable(channelVo.getSku()).map(Sku::getSkuName).orElse(null));
-            detailsDto.setSkuImage(Optional.ofNullable(channelVo.getSku()).map(Sku::getSkuImage).orElse(null));
-            return detailsDto;
-        }).collect(Collectors.toList());
+        List<TaskDetailsDto> detailsDtoList = channelVos.stream()
+                .filter(channelVo -> channelVo.getSkuId() != null && Optional.ofNullable(channelVo.getSku()).isPresent())
+                .map(channelVo -> {
+                    TaskDetailsDto detailsDto = new TaskDetailsDto();
+                    detailsDto.setChannelCode(channelVo.getChannelCode());
+                    detailsDto.setExpectCapacity(channelVo.getMaxCapacity());
+                    detailsDto.setSkuId(channelVo.getSkuId());
+                    detailsDto.setSkuName(Optional.ofNullable(channelVo.getSku()).map(Sku::getSkuName).orElse(null));
+                    detailsDto.setSkuImage(Optional.ofNullable(channelVo.getSku()).map(Sku::getSkuImage).orElse(null));
+                    return detailsDto;
+                }).collect(Collectors.toList());
         taskDto.setDetails(detailsDtoList);
         return taskDto;
     }
@@ -237,15 +262,17 @@ public class AutoTask {
      * - 查询所有未完成工单（execStatus != 完成）
      * - 为每个工单异步调度两个阶段：
      * 1) 随机延迟进入执行中（execStatus=进行）
-     * 2) 再随机延迟完成（execStatus=完成），并根据工单类型执行关联业务：
+     * 2) 再随机延迟完成（execStatus=完成）,并根据工单类型执行关联业务：
      * - 投放工单：设备状态更新为运营
-     * - 补货工单：清空所有货道后补满到最大容量，同时更新补货时间
+     * - 补货工单：清空所有货道后补满到最大容量,同时更新补货时间
      * - 维修工单：维持设备运营状态（不更改设备状态）
      * - 撤机工单：设备状态更新为撤机
      */
     // @Scheduled(cron = "0 0/30 8-20 * * ?") // 每天早上8点到晚上8点每个半小时执行一次
     public void autoCompleteTask() {
+        // 查询所有工单
         List<Task> taskList = taskService.selectTaskList(new Task());
+        // 过滤掉已完成工单
         taskList = taskList.stream()
                 .filter(task -> task.getExecStatus() == null || task.getExecStatus() != Math.toIntExact(ZftContants.TASK_STATUS_FINISH))
                 .collect(Collectors.toList());
@@ -257,8 +284,11 @@ public class AutoTask {
             CompletableFuture.runAsync(() -> {
                         Task progressUpdate = new Task();
                         progressUpdate.setTaskId(task.getTaskId());
+                        // 更新工单状态为进行中
                         progressUpdate.setExecStatus(Math.toIntExact(ZftContants.TASK_STATUS_PROGRESS));
+                        // 更新工单
                         taskService.updateTask(progressUpdate);
+                        // 使用延迟执行器,延迟startDelayMinutes分钟后执行
                     }, CompletableFuture.delayedExecutor(startDelayMinutes, TimeUnit.MINUTES, threadPoolTaskExecutor))
                     .thenRunAsync(() -> {
                         try {
@@ -274,36 +304,49 @@ public class AutoTask {
                                     vm.setUpdateTime(DateUtils.getNowDate());
                                     vendingMachineService.updateVendingMachine(vm);
                                 } else if (productTypeId.equals(ZftContants.TASK_TYPE_SUPPLY)) {
-                                    // 补货工单：先清空后补满所有货道
+                                    // 查询设备所有的货道信息
                                     List<ChannelVo> channelVos = channelService.selectChannelVoListByInnerCode(innerCode);
-                                    if (channelVos != null && !channelVos.isEmpty()) {
-                                        List<Channel> emptyList = channelVos.stream().map(vo -> {
+                                    // 过滤掉没有关联商品的货道
+                                    List<ChannelVo> validVos = channelVos == null ? null : channelVos.stream()
+                                            .filter(vo -> vo.getSkuId() != null && Optional.ofNullable(vo.getSku()).isPresent())
+                                            .collect(Collectors.toList());
+                                    // 如果有效货道不为空且不为零
+                                    if (validVos != null && !validVos.isEmpty()) {
+                                        // 构建清空货道容量的更新列表
+                                        List<Channel> emptyList = validVos.stream().map(vo -> {
                                             Channel ch = new Channel();
                                             ch.setId(vo.getId());
                                             ch.setCurrentCapacity(0L);
                                             ch.setUpdateTime(DateUtils.getNowDate());
                                             return ch;
                                         }).collect(Collectors.toList());
-                                        channelMapper.updateBatchChannel(emptyList);
+                                        if (!emptyList.isEmpty()) {
+                                            // 如果清空列表不为空,批量更新货道
+                                            channelMapper.updateBatchChannel(emptyList);
+                                        }
 
-                                        List<Channel> fillList = channelVos.stream().map(vo -> {
+                                        // 将所有有效货道补满到最大容量
+                                        List<Channel> fillList = validVos.stream().map(vo -> {
                                             Channel ch = new Channel();
-                                            ch.setId(vo.getId());
+                                            ch.setId(vo.getId()); // 设置货道ID
+                                            // 将容量置为最大值(补满)
                                             ch.setCurrentCapacity(vo.getMaxCapacity());
                                             ch.setLastSupplyTime(DateUtils.getNowDate());
                                             ch.setUpdateTime(DateUtils.getNowDate());
                                             return ch;
                                         }).collect(Collectors.toList());
-                                        channelMapper.updateBatchChannel(fillList);
+                                        if (!fillList.isEmpty()) {
+                                            // 批量填充货道
+                                            channelMapper.updateBatchChannel(fillList);
+                                        }
+                                        VendingMachine vm = new VendingMachine();
+                                        vm.setInnerCode(innerCode);
+                                        vm.setLastSupplyTime(DateUtils.getNowDate());
+                                        vm.setUpdateTime(DateUtils.getNowDate());
+                                        vendingMachineService.updateVendingMachine(vm);
                                     }
-                                    // 更新设备最近补货时间
-                                    VendingMachine vm = new VendingMachine();
-                                    vm.setInnerCode(innerCode);
-                                    vm.setLastSupplyTime(DateUtils.getNowDate());
-                                    vm.setUpdateTime(DateUtils.getNowDate());
-                                    vendingMachineService.updateVendingMachine(vm);
                                 } else if (productTypeId.equals(ZftContants.TASK_TYPE_REPAIR)) {
-                                    // 维修工单：维持运营，不变更设备状态
+                                    // 维修工单：维持运营,不做设备状态变更
                                 } else if (productTypeId.equals(ZftContants.TASK_TYPE_REVOKE)) {
                                     // 撤机工单：设置设备状态为撤机
                                     VendingMachine vm = new VendingMachine();
@@ -318,10 +361,15 @@ public class AutoTask {
                         }
 
                         Task finishUpdate = new Task();
+                        // 指定需要更新的工单ID
                         finishUpdate.setTaskId(task.getTaskId());
+                        // 将状态设置为“完成”
                         finishUpdate.setExecStatus(Math.toIntExact(ZftContants.TASK_STATUS_FINISH));
+                        // 记录完成时间
                         finishUpdate.setCompleteTime(LocalDateTime.now());
+                        // 更新工单状态
                         taskService.updateTask(finishUpdate);
+                        // 使用延迟执行器,延迟finishDelayMinutes分钟后执行
                     }, CompletableFuture.delayedExecutor(finishDelayMinutes, TimeUnit.MINUTES, threadPoolTaskExecutor))
                     .exceptionally(ex -> {
                         log.error("自动完成任务处理异常, taskId={}, error={}", task.getTaskId(), ex.getMessage(), ex);

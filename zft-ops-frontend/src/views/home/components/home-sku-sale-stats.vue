@@ -26,7 +26,7 @@ const getSalesStatisticsData = async () => {
     // 在setup中访问ref定义的对象需要通过.value来访问
     // 在模板template中直接访问ref定义的对象不需要通过.value来访问
     orderCountNum.value = orderCount
-    orderAmountNum.value = salesMoney
+    orderAmountNum.value = salesMoney / 100
   }
 }
 

@@ -2,15 +2,15 @@
   <el-dialog width="630px" title="工单详情" :close-on-click-modal="false" :close-on-press-escape="false" v-model="visible"
     @close="cancel" @open="open">
     <div class="task-status">
-      <img v-if="taskDada.taskStatus" class="icon"
-        :src="require('@/assets/task/icon_' + taskDada.taskStatus + '.png')" />
+      <img v-if="taskDada.execStatus" class="icon"
+        :src="require('@/assets/task/icon_' + taskDada.execStatus + '.png')" />
       <span class="status">
-        <label v-if="taskDada.taskStatus === 1">代办</label>
-        <label v-else-if="taskDada.taskStatus === 2">进行</label>
-        <label v-else-if="taskDada.taskStatus === 3">取消</label>
+        <label v-if="taskDada.execStatus === 1">代办</label>
+        <label v-else-if="taskDada.execStatus === 2">进行</label>
+        <label v-else-if="taskDada.execStatus === 3">取消</label>
         <label v-else>完成</label>
       </span>
-      <img v-if="taskDada.taskStatus" class="pic" :src="require('@/assets/task/pic_' + taskDada.taskStatus + '.png')" />
+      <img v-if="taskDada.execStatus" class="pic" :src="require('@/assets/task/pic_' + taskDada.execStatus + '.png')" />
     </div>
     <el-form label-width="120">
       <el-row>
@@ -24,12 +24,12 @@
             {{ taskDada.createTime }}
           </el-form-item>
         </el-col>
-        <el-col v-if="taskDada.taskStatus === 3" :span="12">
+        <el-col v-if="taskDada.execStatus === 3" :span="12">
           <el-form-item label="取消日期：">
             {{ taskDada.updateTime ? taskDada.updateTime : '--' }}
           </el-form-item>
         </el-col>
-        <el-col v-if="taskDada.taskStatus === 4" :span="12">
+        <el-col v-if="taskDada.execStatus === 4" :span="12">
           <el-form-item label="完成日期：">
             {{ taskDada.updateTime ? taskDada.updateTime : '--' }}
           </el-form-item>
@@ -53,7 +53,7 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="taskDada.taskStatus === 3 ? '取消原因：' : '备注：'">
+          <el-form-item :label="taskDada.execStatus === 3 ? '取消原因：' : '备注：'">
             <div class="desc">
               {{ taskDada.desc }}
             </div>
@@ -72,11 +72,11 @@
         </el-col>
       </el-row>
     </el-form>
-    <div v-if="taskDada.taskStatus !== 4" class="dialog-footer">
-      <el-button v-if="taskDada.taskStatus === 1 || taskDada.taskStatus === 2" @click="handleCancelTask">
+    <div v-if="taskDada.execStatus !== 4" class="dialog-footer">
+      <el-button v-if="taskDada.execStatus === 1 || taskDada.execStatus === 2" @click="handleCancelTask">
         取消工单
       </el-button>
-      <el-button type="primary" v-else-if="taskDada.taskStatus === 3" @click="handleCreateTask">
+      <el-button type="primary" v-else-if="taskDada.execStatus === 3" @click="handleCreateTask">
         重新创建
       </el-button>
     </div>

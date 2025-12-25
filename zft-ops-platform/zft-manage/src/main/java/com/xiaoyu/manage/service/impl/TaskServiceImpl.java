@@ -176,7 +176,7 @@ public class TaskServiceImpl implements ITaskService {
         }
         // 6.将dto转为po,并且补充属性保存工单
         Task task = BeanUtil.copyProperties(taskDto, Task.class);
-        task.setTaskStatus(ZftContants.TASK_STATUS_CREATE); // 设置工单状态
+        task.setTaskStatus(ZftContants.TASK_STATUS_CREATE);
         task.setUserName(emp.getUserName()); // 设置执行人名称
         task.setRegionId(vendingMachineVo.getRegionId()); // 设置所属区域id
         task.setAddr(vendingMachineVo.getAddr()); // 设置售货机地址

@@ -95,17 +95,14 @@ public class AutoTask {
                 boolean hasUnfinishedSupplyTask = Optional.ofNullable(existingTasks).orElseGet(List::of).stream()
                         .anyMatch(t -> {
                             Long status = t.getTaskStatus(); // 获取工单状态  
-                            Integer exec = t.getExecStatus(); // 获取执行状态
                             // 检查工单是否未被取消（状态为null或不等于取消状态）
                             boolean notCanceled = status == null || !status.equals(ZftContants.TASK_STATUS_CANCEL);
                             // 检查工单状态是否未完成（状态为null或不等于完成状态）
                             boolean notFinishedByStatus = status == null || !status.equals(ZftContants.TASK_STATUS_FINISH);
-                            // 检查执行状态是否未完成（执行状态为null或不等于完成状态）
-                            boolean notFinishedByExec = exec == null || !exec.equals(Math.toIntExact(ZftContants.TASK_STATUS_FINISH));
                             // 检查工单是否为创建或进行中状态
                             boolean isCreateOrProgress = status == null || status.equals(ZftContants.TASK_STATUS_CREATE) || status.equals(ZftContants.TASK_STATUS_PROGRESS);
                             // 综合判断：未取消且未完成且为创建或进行中状态
-                            return notCanceled && (notFinishedByStatus && notFinishedByExec) && isCreateOrProgress;
+                            return notCanceled && notFinishedByStatus && isCreateOrProgress;
                         });
                 if (hasUnfinishedSupplyTask) {
                     continue;
@@ -259,10 +256,10 @@ public class AutoTask {
     /**
      * 自动完成任务
      * 说明：
-     * - 查询所有未完成工单（execStatus != 完成）
+     * - 查询所有未完成工单（taskStatus != 完成）
      * - 为每个工单异步调度两个阶段：
-     * 1) 随机延迟进入执行中（execStatus=进行）
-     * 2) 再随机延迟完成（execStatus=完成）,并根据工单类型执行关联业务：
+     * 1) 随机延迟进入执行中（taskStatus=进行）
+     * 2) 再随机延迟完成（taskStatus=完成）,并根据工单类型执行关联业务：
      * - 投放工单：设备状态更新为运营
      * - 补货工单：清空所有货道后补满到最大容量,同时更新补货时间
      * - 维修工单：维持设备运营状态（不更改设备状态）
@@ -274,7 +271,7 @@ public class AutoTask {
         List<Task> taskList = taskService.selectTaskList(new Task());
         // 过滤掉已完成工单
         taskList = taskList.stream()
-                .filter(task -> task.getExecStatus() == null || task.getExecStatus() != Math.toIntExact(ZftContants.TASK_STATUS_FINISH))
+                .filter(task -> task.getTaskStatus() == null || task.getTaskStatus() != Math.toIntExact(ZftContants.TASK_STATUS_FINISH))
                 .collect(Collectors.toList());
 
         for (Task task : taskList) {
@@ -285,7 +282,7 @@ public class AutoTask {
                         Task progressUpdate = new Task();
                         progressUpdate.setTaskId(task.getTaskId());
                         // 更新工单状态为进行中
-                        progressUpdate.setExecStatus(Math.toIntExact(ZftContants.TASK_STATUS_PROGRESS));
+                        progressUpdate.setTaskStatus(ZftContants.TASK_STATUS_PROGRESS);
                         // 更新工单
                         taskService.updateTask(progressUpdate);
                         // 使用延迟执行器,延迟startDelayMinutes分钟后执行
@@ -364,7 +361,7 @@ public class AutoTask {
                         // 指定需要更新的工单ID
                         finishUpdate.setTaskId(task.getTaskId());
                         // 将状态设置为“完成”
-                        finishUpdate.setExecStatus(Math.toIntExact(ZftContants.TASK_STATUS_FINISH));
+                        finishUpdate.setTaskStatus(ZftContants.TASK_STATUS_FINISH);
                         // 记录完成时间
                         finishUpdate.setCompleteTime(LocalDateTime.now());
                         // 更新工单状态

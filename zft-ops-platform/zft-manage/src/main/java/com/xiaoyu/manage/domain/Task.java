@@ -89,12 +89,6 @@ public class Task extends BaseEntity {
     @Excel(name = "地址")
     private String addr;
 
-
-    /**
-     * 工单执行状态
-     */
-    private Integer execStatus;
-
     /**
      * 工单执行完成时间
      */

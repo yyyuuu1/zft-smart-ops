@@ -13,7 +13,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://gitee.com/yu---rain/dkd-parent.git"
+    "url": "https://gitee.com/yu---rain/zft-smart-ops.git"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.1",

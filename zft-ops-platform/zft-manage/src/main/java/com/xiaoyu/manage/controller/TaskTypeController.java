@@ -1,6 +1,7 @@
 package com.xiaoyu.manage.controller;
 
 import com.xiaoyu.common.annotation.Log;
+import com.xiaoyu.common.annotation.Anonymous;
 import com.xiaoyu.common.core.controller.BaseController;
 import com.xiaoyu.common.core.domain.AjaxResult;
 import com.xiaoyu.common.core.page.TableDataInfo;
@@ -31,7 +32,8 @@ public class TaskTypeController extends BaseController {
     /**
      * 查询工单类型列表
      */
-    @PreAuthorize("@ss.hasPermi('manage:taskType:list')")
+    @Anonymous // 允许不带权限去访问
+    // @PreAuthorize("@ss.hasPermi('manage:taskType:list')")
     @GetMapping("/list")
     public TableDataInfo list(TaskType taskType) {
         startPage();

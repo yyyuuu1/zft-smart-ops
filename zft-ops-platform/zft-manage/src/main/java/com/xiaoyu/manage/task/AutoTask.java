@@ -172,8 +172,7 @@ public class AutoTask {
         }
 
         // 使用高级多算法融合系统选择员工
-        Long selectedEmpId = employeeAllocator.selectOptimalEmployee(
-                innerCode, empList, "SUPPLY"); // 补货任务
+        Long selectedEmpId = employeeAllocator.selectOptimalEmployee(innerCode, empList, "SUPPLY"); // 补货任务
 
         log.info("高级算法选择结果 - 设备: {}, 员工: {}", innerCode, selectedEmpId);
         return selectedEmpId;

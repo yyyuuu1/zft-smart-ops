@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import org.dom4j.tree.AbstractEntity;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Data
 @TableName(value = "tb_order")
@@ -86,4 +88,26 @@ public class Order extends AbstractEntity implements Serializable {
      * 取消原因
      */
     private String cancelDesc;
+
+    /**
+     * 所属商圈
+     */
+    private Long businessType;
+
+    /**
+     * 合作商Id
+     */
+    private Long partnerId;
+
+    /**
+     * 创建时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime createTime;
+
+    /**
+     * 修改时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime updateTime;
 }

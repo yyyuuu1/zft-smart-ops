@@ -17,6 +17,8 @@ const shakeSkuId = ref(null)
 const ordering = ref(false)
 const showToast = ref(false)
 const toastMessage = ref('')
+const showPayDialog = ref(false)
+const selectedSku = ref(null)
 const filteredMachineList = computed(() => {
   const q = searchTerm.value.trim().toLowerCase()
   if (!q) return vendingMachineList.value
@@ -131,16 +133,33 @@ const placeOrder = async (sku) => {
     }, 800)
     return
   }
+  selectedSku.value = sku
+  showPayDialog.value = true
+}
+const closePayDialog = () => {
+  showPayDialog.value = false
+  selectedSku.value = null
+}
+const payWechat = () => {
+  showToastMsg('暂未开通')
+  closePayDialog()
+}
+const payAlipay = () => {
+  showToastMsg('暂未开通')
+  closePayDialog()
+}
+const payBalance = async () => {
+  if (!selectedSku.value || !currentMachine.value) return
   try {
     ordering.value = true
     const payload = {
       innerCode: currentMachine.value.innerCode,
-      skuId: sku.skuId,
+      skuId: selectedSku.value.skuId,
       openId: 'demo-open-id'
     }
     await createOrder(payload)
-    animatingSkuId.value = sku.skuId
-    sku.capacity = Math.max(0, (sku.capacity || 0) - 1)
+    animatingSkuId.value = selectedSku.value.skuId
+    selectedSku.value.capacity = Math.max(0, (selectedSku.value.capacity || 0) - 1)
     showToastMsg('下单成功')
     setTimeout(() => {
       animatingSkuId.value = null
@@ -150,6 +169,7 @@ const placeOrder = async (sku) => {
     showToastMsg(msg)
   } finally {
     ordering.value = false
+    closePayDialog()
   }
 }
 onMounted(() => {
@@ -193,7 +213,8 @@ onMounted(() => {
           <div class="empty-desc">请更换售货机或稍后再试</div>
         </div>
         <div v-else class="products-grid">
-          <div v-for="sku in skuList" :key="sku.skuId" class="product-card" :class="{ 'discount': sku.discount, 'ordered': animatingSkuId === sku.skuId, 'shake': shakeSkuId === sku.skuId }">
+          <div v-for="sku in skuList" :key="sku.skuId" class="product-card"
+            :class="{ 'discount': sku.discount, 'ordered': animatingSkuId === sku.skuId, 'shake': shakeSkuId === sku.skuId }">
             <div class="product-image">
               <img v-if="sku.image" :src="sku.image" :alt="sku.skuName"
                 @error="(e) => { e.target.style.display = 'none'; e.target.nextElementSibling.style.display = 'flex'; }" />
@@ -244,6 +265,17 @@ onMounted(() => {
         </ul>
       </div>
     </div>
+  <div v-if="showPayDialog" class="pay-dialog-overlay">
+    <div class="pay-dialog">
+      <div class="pay-title">选择支付方式</div>
+      <div class="pay-options">
+        <button class="pay-btn wechat" @click="payWechat">微信支付</button>
+        <button class="pay-btn alipay" @click="payAlipay">支付宝支付</button>
+        <button class="pay-btn balance" @click="payBalance">余额支付</button>
+      </div>
+      <button class="pay-cancel" @click="closePayDialog">取消</button>
+    </div>
+  </div>
   </div>
 </template>
 
@@ -297,6 +329,72 @@ onMounted(() => {
   display: flex;
   flex: 1;
   overflow: hidden;
+}
+
+.pay-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.pay-dialog {
+  width: 360px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+  padding: 20px;
+}
+
+.pay-title {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 12px;
+  color: #263238;
+}
+
+.pay-options {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pay-btn {
+  flex: 1;
+  border: none;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pay-btn.wechat {
+  background: #09bb07;
+  color: #fff;
+}
+
+.pay-btn.alipay {
+  background: #1677ff;
+  color: #fff;
+}
+
+.pay-btn.balance {
+  background: #4caf50;
+  color: #fff;
+}
+
+.pay-cancel {
+  width: 100%;
+  border: none;
+  background: #eceff1;
+  color: #455a64;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .product-area {
@@ -621,16 +719,19 @@ onMounted(() => {
 
 /* 下单动效与按钮 */
 .product-card.ordered {
-  box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.25), 0 16px 32px rgba(0,0,0,0.16);
+  box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.25), 0 16px 32px rgba(0, 0, 0, 0.16);
 }
+
 .product-card.shake {
   animation: shake 0.5s ease;
 }
+
 .actions {
   margin-top: 0.8rem;
   display: flex;
   justify-content: flex-end;
 }
+
 .order-btn {
   position: relative;
   appearance: none;
@@ -645,25 +746,30 @@ onMounted(() => {
   transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s;
   box-shadow: 0 8px 20px rgba(34, 197, 94, 0.25);
 }
+
 .order-btn:disabled {
   opacity: 0.7;
   cursor: not-allowed;
 }
+
 .order-btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 12px 28px rgba(34, 197, 94, 0.32);
 }
+
 .btn-glow {
   position: absolute;
   inset: 0;
-  background: radial-gradient(200px 60px at 0% 50%, rgba(255,255,255,0.25), transparent 60%),
-              radial-gradient(200px 60px at 100% 50%, rgba(255,255,255,0.25), transparent 60%);
+  background: radial-gradient(200px 60px at 0% 50%, rgba(255, 255, 255, 0.25), transparent 60%),
+    radial-gradient(200px 60px at 100% 50%, rgba(255, 255, 255, 0.25), transparent 60%);
   pointer-events: none;
 }
+
 .btn-label {
   position: relative;
   z-index: 1;
 }
+
 .success-overlay {
   position: absolute;
   inset: 0;
@@ -672,6 +778,7 @@ onMounted(() => {
   justify-content: center;
   pointer-events: none;
 }
+
 .success-pulse {
   background: rgba(46, 204, 113, 0.92);
   color: #fff;
@@ -681,6 +788,7 @@ onMounted(() => {
   animation: pop 0.8s ease;
   box-shadow: 0 12px 24px rgba(46, 204, 113, 0.35);
 }
+
 .confetti {
   position: absolute;
   width: 8px;
@@ -691,41 +799,79 @@ onMounted(() => {
   border-radius: 2px;
   animation: rise 1s ease forwards;
 }
+
 .confetti.c2 {
   background: #ef4444;
   animation-delay: 0.05s;
 }
+
 .confetti.c3 {
   background: #3b82f6;
   animation-delay: 0.1s;
 }
+
 .toast {
   position: fixed;
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0,0,0,0.75);
+  background: rgba(0, 0, 0, 0.75);
   color: #fff;
   padding: 8px 14px;
   border-radius: 10px;
   font-weight: 700;
   z-index: 1000;
-  box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
+
 @keyframes pop {
-  0% { transform: scale(0.6); opacity: 0; }
-  50% { transform: scale(1.06); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
+
 @keyframes rise {
-  0% { transform: translate(-50%, -50%) rotate(0deg); opacity: 0; }
-  100% { transform: translate(-50%, -120%) rotate(260deg); opacity: 1; }
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+    opacity: 0;
+  }
+
+  100% {
+    transform: translate(-50%, -120%) rotate(260deg);
+    opacity: 1;
+  }
 }
+
 @keyframes shake {
-  0% { transform: translateX(0); }
-  25% { transform: translateX(-4px); }
-  50% { transform: translateX(4px); }
-  75% { transform: translateX(-2px); }
-  100% { transform: translateX(0); }
+  0% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-4px);
+  }
+
+  50% {
+    transform: translateX(4px);
+  }
+
+  75% {
+    transform: translateX(-2px);
+  }
+
+  100% {
+    transform: translateX(0);
+  }
 }
 </style>

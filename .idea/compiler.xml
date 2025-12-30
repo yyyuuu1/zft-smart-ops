@@ -9,6 +9,7 @@
         <outputRelativeToContentRoot value="true" />
         <module name="zft-generator" />
         <module name="zft-common" />
+        <module name="zft-applet-service" />
         <module name="zft-manage" />
         <module name="zft-system" />
         <module name="zft-quartz" />
@@ -16,5 +17,10 @@
         <module name="zft-admin" />
       </profile>
     </annotationProcessing>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="zft-applet-service" options="-parameters" />
+    </option>
   </component>
 </project>

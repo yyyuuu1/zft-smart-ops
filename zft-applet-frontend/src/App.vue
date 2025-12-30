@@ -1,6 +1,7 @@
 <script setup>
 import { getVendingMachineList, getSkuListByInnerCode } from '@/api/vendingMachine'
 import { onMounted, ref, computed } from 'vue'
+import { createOrder } from '@/api/order'
 
 // 售货机列表
 const vendingMachineList = ref([])
@@ -11,6 +12,11 @@ const skuList = ref([])
 // 加载状态
 const loading = ref(true)
 const searchTerm = ref('')
+const animatingSkuId = ref(null)
+const shakeSkuId = ref(null)
+const ordering = ref(false)
+const showToast = ref(false)
+const toastMessage = ref('')
 const filteredMachineList = computed(() => {
   const q = searchTerm.value.trim().toLowerCase()
   if (!q) return vendingMachineList.value
@@ -106,6 +112,46 @@ const refreshSku = async () => {
   loading.value = false
 }
 
+const showToastMsg = (msg) => {
+  toastMessage.value = msg
+  showToast.value = true
+  setTimeout(() => {
+    showToast.value = false
+  }, 2000)
+}
+
+const placeOrder = async (sku) => {
+  if (ordering.value) return
+  if (!currentMachine.value) return
+  if ((sku.capacity || 0) <= 0) {
+    shakeSkuId.value = sku.skuId
+    showToastMsg('库存不足')
+    setTimeout(() => {
+      shakeSkuId.value = null
+    }, 800)
+    return
+  }
+  try {
+    ordering.value = true
+    const payload = {
+      innerCode: currentMachine.value.innerCode,
+      skuId: sku.skuId,
+      openId: 'demo-open-id'
+    }
+    await createOrder(payload)
+    animatingSkuId.value = sku.skuId
+    sku.capacity = Math.max(0, (sku.capacity || 0) - 1)
+    showToastMsg('下单成功')
+    setTimeout(() => {
+      animatingSkuId.value = null
+    }, 1200)
+  } catch (e) {
+    const msg = e?.response?.data || '下单失败'
+    showToastMsg(msg)
+  } finally {
+    ordering.value = false
+  }
+}
 onMounted(() => {
   fetchVendingMachines()
 })
@@ -113,6 +159,7 @@ onMounted(() => {
 
 <template>
   <div class="vending-machine-screen">
+    <div v-if="showToast" class="toast">{{ toastMessage }}</div>
     <header class="header">
       <div class="brand">
         <span class="brand-logo">VM</span>
@@ -146,7 +193,7 @@ onMounted(() => {
           <div class="empty-desc">请更换售货机或稍后再试</div>
         </div>
         <div v-else class="products-grid">
-          <div v-for="sku in skuList" :key="sku.skuId" class="product-card" :class="{ 'discount': sku.discount }">
+          <div v-for="sku in skuList" :key="sku.skuId" class="product-card" :class="{ 'discount': sku.discount, 'ordered': animatingSkuId === sku.skuId, 'shake': shakeSkuId === sku.skuId }">
             <div class="product-image">
               <img v-if="sku.image" :src="sku.image" :alt="sku.skuName"
                 @error="(e) => { e.target.style.display = 'none'; e.target.nextElementSibling.style.display = 'flex'; }" />
@@ -164,6 +211,18 @@ onMounted(() => {
                 <div class="capacity">库存 {{ sku.capacity }}</div>
               </div>
               <span v-if="sku.discount" class="discount-tag">折扣</span>
+              <div class="actions">
+                <button class="order-btn" :disabled="ordering" @click="placeOrder(sku)">
+                  <span class="btn-glow"></span>
+                  <span class="btn-label">下单</span>
+                </button>
+              </div>
+            </div>
+            <div v-if="animatingSkuId === sku.skuId" class="success-overlay">
+              <div class="success-pulse">下单成功</div>
+              <div class="confetti c1"></div>
+              <div class="confetti c2"></div>
+              <div class="confetti c3"></div>
             </div>
           </div>
         </div>
@@ -558,5 +617,115 @@ onMounted(() => {
   border-radius: 50%;
   background: #2ecc71;
   margin-right: 6px;
+}
+
+/* 下单动效与按钮 */
+.product-card.ordered {
+  box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.25), 0 16px 32px rgba(0,0,0,0.16);
+}
+.product-card.shake {
+  animation: shake 0.5s ease;
+}
+.actions {
+  margin-top: 0.8rem;
+  display: flex;
+  justify-content: flex-end;
+}
+.order-btn {
+  position: relative;
+  appearance: none;
+  border: none;
+  background: linear-gradient(135deg, #22c55e, #06b6d4);
+  color: #fff;
+  padding: 0.5rem 0.9rem;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s;
+  box-shadow: 0 8px 20px rgba(34, 197, 94, 0.25);
+}
+.order-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.order-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(34, 197, 94, 0.32);
+}
+.btn-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(200px 60px at 0% 50%, rgba(255,255,255,0.25), transparent 60%),
+              radial-gradient(200px 60px at 100% 50%, rgba(255,255,255,0.25), transparent 60%);
+  pointer-events: none;
+}
+.btn-label {
+  position: relative;
+  z-index: 1;
+}
+.success-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.success-pulse {
+  background: rgba(46, 204, 113, 0.92);
+  color: #fff;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  font-weight: 800;
+  animation: pop 0.8s ease;
+  box-shadow: 0 12px 24px rgba(46, 204, 113, 0.35);
+}
+.confetti {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #f59e0b;
+  top: 50%;
+  left: 50%;
+  border-radius: 2px;
+  animation: rise 1s ease forwards;
+}
+.confetti.c2 {
+  background: #ef4444;
+  animation-delay: 0.05s;
+}
+.confetti.c3 {
+  background: #3b82f6;
+  animation-delay: 0.1s;
+}
+.toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  z-index: 1000;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  50% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes rise {
+  0% { transform: translate(-50%, -50%) rotate(0deg); opacity: 0; }
+  100% { transform: translate(-50%, -120%) rotate(260deg); opacity: 1; }
+}
+@keyframes shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
 }
 </style>

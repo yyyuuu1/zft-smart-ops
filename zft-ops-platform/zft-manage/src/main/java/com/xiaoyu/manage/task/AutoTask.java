@@ -24,10 +24,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
-@Component
+
 @Slf4j
+@Component
 public class AutoTask {
 
     @Autowired
@@ -80,9 +82,9 @@ public class AutoTask {
             // 获取设备当前总容量
             Long currentTotalCapacity = calculateCurrentTotalCapacity(machine.getInnerCode());
             // 获取设备最大总容量
-            Long channelMaxCapacity = machine.getChannelMaxCapacity();
+            Long vmMaxCapacity = calculateCurrentVmTotalCapacity(machine.getInnerCode());
             // 计算阈值   阈值的字段存的是2位数的整数 例如 存的值为20 则为20%
-            long thresholdValue = (long) (machine.getThreshold() * 0.01 * channelMaxCapacity);
+            long thresholdValue = (long) (machine.getThreshold() * 0.01 * vmMaxCapacity);
 
             // 判断设备容量是否小于阈值
             if (currentTotalCapacity < thresholdValue) {
@@ -189,12 +191,33 @@ public class AutoTask {
     }
 
     /**
-     * 计算售货机当前总容量
+     * 计算售货机所有的货道关联了商品的容量
      *
      * @param innerCode 售货机编号
      * @return 当前总容量
      */
     private Long calculateCurrentTotalCapacity(String innerCode) {
+        return calculateCapacityByType(innerCode, Channel::getCurrentCapacity);
+    }
+
+    /**
+     * 计算当前售货机关联商品的货道总容量
+     *
+     * @param innerCode 售货机编号
+     * @return 货道总容量
+     */
+    private Long calculateCurrentVmTotalCapacity(String innerCode) {
+        return calculateCapacityByType(innerCode, Channel::getMaxCapacity);
+    }
+
+    /**
+     * 根据容量类型计算总容量
+     *
+     * @param innerCode        售货机编号
+     * @param capacityFunction 容量获取函数（从Channel对象获取容量值的方法引用）
+     * @return 总容量
+     */
+    private Long calculateCapacityByType(String innerCode, Function<Channel, Long> capacityFunction) {
         Channel queryChannel = new Channel();
         queryChannel.setInnerCode(innerCode);
         List<Channel> channels = channelService.selectChannelList(queryChannel);
@@ -203,8 +226,11 @@ public class AutoTask {
             return 0L;
         }
 
-        // 因为可能有的售货机货道并没有商品,因此做一个健壮性的判断,如果商品为空,则当前货道的容量为0
-        return channels.stream().mapToLong(ch -> Optional.ofNullable(ch.getCurrentCapacity()).orElse(0L)).sum();
+        // 因为可能有的售货机货道并没有商品,因此做一个健壮性的判断,如果商品为空,则当前货道的容量为0 如果货道对应的SkuId为空则说明没有关联商品不应该计算进去
+        return channels.stream()
+                .filter(ch -> ch.getSkuId() != 0)
+                .mapToLong(ch -> Optional.ofNullable(capacityFunction.apply(ch)).orElse(0L))
+                .sum();
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.xiaoyu.service.impl;
 
+import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xiaoyu.common.constant.VmSystemConstant;
@@ -7,6 +8,7 @@ import com.xiaoyu.common.exception.LogicException;
 import com.xiaoyu.domain.*;
 import com.xiaoyu.domain.dto.PayDto;
 import com.xiaoyu.domain.vo.SkuVo;
+import com.xiaoyu.enums.PayType;
 import com.xiaoyu.mapper.OrderMapper;
 import com.xiaoyu.mapper.ChannelMapper;
 import com.xiaoyu.service.*;
@@ -31,13 +33,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Order createDemoOrder(PayDto dto) {
-        if (dto == null || dto.getInnerCode() == null || dto.getSkuId() == null) {
+    public String createOrder(PayDto dto) {
+        // 1.参数校验
+        if (dto == null || dto.getInnerCode() == null || dto.getSkuId() == null || dto.getPayType() == null) {
             throw new LogicException("参数错误");
         }
 
-        // todo 补全参数前端应该提交过来当前的售货机编号,根据售货机编号可以查询到对应的位置
-        // Order中
+        // 2.构建订单对象填充需要的参数
         Order order = new Order();
         String innerCode = dto.getInnerCode();
         VendingMachine vm = vendingMachineService.getOne(new LambdaQueryWrapper<VendingMachine>().eq(VendingMachine::getInnerCode, innerCode));
@@ -48,11 +50,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         // nodeName字段根据 nodeId查询nodeService去获取
         Node node = nodeService.getById(vm.getNodeId());
         Optional.ofNullable(node).ifPresent(n -> {
-            order.setNodeName(n.getNodeName());
-            order.setAddr(n.getNodeName());
-            order.setBusinessType(node.getBusinessType());
-            order.setPartnerId(node.getPartnerId());
-            order.setRegionId(node.getRegionId());
+            order.setNodeName(n.getNodeName()); // 设置点位名称
+            order.setAddr(n.getNodeName()); // 设置售货机地址
+            order.setBusinessType(n.getBusinessType()); // 售货机所属商圈
+            order.setPartnerId(n.getPartnerId()); // 售货机所属商户
+            order.setRegionId(n.getRegionId()); // 售货机所属区域Id
         });
         // regionId 应该根据售货机编号查询设备信息  得到 regionId
         // regionName 根据regionID去查询regionService去获取
@@ -64,13 +66,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
         order.setCreateTime(LocalDateTime.now());
         order.setUpdateTime(LocalDateTime.now());
-
-        // status字段 0表示待支付 1表示支付完成 2表示出货成功 3 表示出货失败 4表示已取消 todo 后续考虑下情况 在当前的测试环境下,已经只会存在待支付和支付完成
-        // bill字段 表示合作商金额 这里都先给默认值0
         order.setBill(0);
-        // payType字段表示 支付方式  1支付宝 2微信  这里新增一种支付方式 3余额支付 注意 1存入数据库的内容是alipay 2存入数据库的内容是wxpay todo 临时这样命名 3存入数据库的内容是pay
-        // payStatus字段表示 支付状态 0未支付 1支付完成 2退款中 3退款完成
 
+        // 3.支付方式 映射转换
+        String payTypeStr;
+        Integer payType = dto.getPayType();
+        try {
+            PayType payTypeEnum = PayType.getByCode(payType);
+            payTypeStr = payTypeEnum.getValue();
+        } catch (IllegalArgumentException e) {
+            throw new LogicException("支付方式错误");
+        }
+        order.setPayType(payTypeStr);
 
         Long skuId = dto.getSkuId();
         Sku sku = skuService.getById(skuId);
@@ -93,30 +100,28 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
 
         // 选择一个可用货道
-        com.xiaoyu.domain.Channel availableChannel = channelMapper.selectAvailableChannel(innerCode, skuId);
+        Channel availableChannel = channelMapper.selectAvailableChannel(innerCode, skuId);
         if (availableChannel == null) {
             throw new LogicException("库存不足");
         }
 
         int realPrice = target.getRealPrice() > 0 ? target.getRealPrice() : target.getPrice();
-//        VendingMachine vm = vendingMachineService.getVendingMachineByInnerCode(innerCode);
-        order.setOrderNo(genOrderNo());
+        order.setOrderNo(IdUtil.getSnowflakeNextIdStr());
         order.setInnerCode(innerCode);
         order.setSkuId(skuId);
         order.setSkuName(sku.getSkuName());
         order.setClassId(sku.getClassId());
-        order.setStatus(VmSystemConstant.ORDER_STATUS_CREATE);
-        order.setPayStatus(VmSystemConstant.PAY_STATUS_NOPAY);
+        order.setStatus(VmSystemConstant.ORDER_STATUS_PAYED);
+        order.setPayStatus(VmSystemConstant.PAY_STATUS_PAYED);
         order.setPrice(realPrice);
         order.setAmount(realPrice);
-        order.setPayType("3");
         order.setOpenId(dto.getOpenId());
         order.setChannelCode(availableChannel.getChannelCode());
-        if (vm != null) {
-            order.setNodeId(vm.getNodeId());
-        }
+        order.setNodeId(vm.getNodeId());
+
         try {
             this.save(order);
+            // 如果保存成功 扣除对应售货机,对应货道的商品数量
             int updated = channelMapper.decrementCapacityById(availableChannel.getId());
             if (updated <= 0) {
                 throw new LogicException("扣减库存失败");
@@ -124,15 +129,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        // 如果保存成功 扣除对应售货机，对应货道的商品数量
 
-        return order;
-    }
-
-    private String genOrderNo() {
-        long ts = System.currentTimeMillis();
-        int r = new Random().nextInt(900) + 100;
-        return "OD" + ts + r;
+        return "success";
     }
 }
 

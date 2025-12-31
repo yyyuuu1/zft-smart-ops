@@ -5,6 +5,6 @@ import com.xiaoyu.domain.Order;
 import com.xiaoyu.domain.dto.PayDto;
 
 public interface OrderService extends IService<Order> {
-    Order createDemoOrder(PayDto dto);
+    String createOrder(PayDto dto);
 }
 

@@ -8,7 +8,7 @@ import java.io.Serializable;
  * 小程序端支付请求对象
  */
 @Data
-public class PayDto implements Serializable {
+ public class PayDto implements Serializable {
 
     /**
      * 售货机编号
@@ -24,4 +24,9 @@ public class PayDto implements Serializable {
      * 商品Id
      */
     private Long skuId;
+
+    /**
+     * 支付方式
+     */
+    private Integer payType;
 }

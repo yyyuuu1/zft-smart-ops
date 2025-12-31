@@ -22,8 +22,14 @@ public class OrderController {
         return null;
     }
 
+    /**
+     * 创建订单
+     *
+     * @param payDto 创建订单参数
+     * @return 订单信息
+     */
     @PostMapping("/create")
-    public Order createOrder(@RequestBody PayDto payDto) {
-        return orderService.createDemoOrder(payDto);
+    public String createOrder(@RequestBody PayDto payDto) {
+        return orderService.createOrder(payDto);
     }
 }

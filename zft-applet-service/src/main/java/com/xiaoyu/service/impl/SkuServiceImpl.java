@@ -30,13 +30,13 @@ public class SkuServiceImpl extends ServiceImpl<SkuMapper, Sku> implements SkuSe
         VendingMachine vm = vendingMachineService.getVendingMachineByInnerCode(innerCode);
         // 查询该售货机的策略
         Policy policy = policyService.getById(vm.getPolicyId());
-        int discount = 100; //折扣率
+        int discount = 100; // 折扣率
         if (policy != null) {
             discount = policy.getDiscount();
         }
         // 循环,得到真实价格
         for (SkuVo skuVO : skuVOList) {
-            skuVO.setRealPrice(skuVO.getPrice() * discount / 100);//真实价格
+            skuVO.setRealPrice(skuVO.getPrice() * discount / 100); // 真实价格
             if (skuVO.getRealPrice() < skuVO.getPrice()) {
                 skuVO.setDiscount(true);
             } else {

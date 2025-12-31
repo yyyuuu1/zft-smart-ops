@@ -14,13 +14,13 @@ public class MvcConfig implements WebMvcConfigurer {
     @Autowired
     private LogInterceptor logInterceptor;
 
-    // 注册拦截器，告诉springBoot拦截器要工作了
+    // 注册拦截器,告诉springBoot拦截器要工作了
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         // 第一个拦截器
         registry
                 .addInterceptor(logInterceptor) // 添加刚刚写的拦截器
-                .addPathPatterns("/**");// 指定拦截
+                .addPathPatterns("/**"); // 指定拦截
     }
 
     @Override

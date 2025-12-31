@@ -1,0 +1,30 @@
+server:
+  port: 9008
+spring:
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  profiles:
+    active: dev
+  main:
+    allow-circular-references: true
+  datasource:
+    druid:
+      driver-class-name: ${zft.datasource.driver-class-name}
+      url: jdbc:mysql://${zft.datasource.host}:${zft.datasource.port}/${zft.datasource.database}?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${zft.datasource.username}
+      password: ${zft.datasource.password}
+  redis:
+    host: ${zft.redis.host}
+    port: ${zft.redis.port}
+    # password: ${zft.redis.password}
+  cache:
+    type: redis
+
+mybatis-plus:
+  type-aliases-package: com.zft.applet.domain
+  configuration:
+    # 开启驼峰命名规则映射  表 user_name  -> 实体类 userName
+    map-underscore-to-camel-case: true
+    # 控制台打印SQL日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

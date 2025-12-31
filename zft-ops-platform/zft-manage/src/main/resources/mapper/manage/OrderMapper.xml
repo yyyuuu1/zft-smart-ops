@@ -88,6 +88,7 @@
             <if test="nodeName != null  and nodeName != ''">and node_name like concat('%', #{nodeName}, '%')</if>
             <if test="cancelDesc != null  and cancelDesc != ''">and cancel_desc = #{cancelDesc}</if>
         </where>
+        order by create_time desc
     </select>
 
     <select id="selectOrderById" parameterType="Long" resultMap="OrderResult">

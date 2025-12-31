@@ -140,13 +140,55 @@ const closePayDialog = () => {
   showPayDialog.value = false
   selectedSku.value = null
 }
-const payWechat = () => {
-  showToastMsg('暂未开通')
-  closePayDialog()
+const payWechat = async () => {
+  if (!selectedSku.value || !currentMachine.value) return
+  try {
+    ordering.value = true
+    const payload = {
+      innerCode: currentMachine.value.innerCode,
+      skuId: selectedSku.value.skuId,
+      openId: 'demo-open-id',
+      payType: 2
+    }
+    await createOrder(payload)
+    animatingSkuId.value = selectedSku.value.skuId
+    selectedSku.value.capacity = Math.max(0, (selectedSku.value.capacity || 0) - 1)
+    showToastMsg('下单成功')
+    setTimeout(() => {
+      animatingSkuId.value = null
+    }, 1200)
+  } catch (e) {
+    const msg = e?.response?.data || '下单失败'
+    showToastMsg(msg)
+  } finally {
+    ordering.value = false
+    closePayDialog()
+  }
 }
-const payAlipay = () => {
-  showToastMsg('暂未开通')
-  closePayDialog()
+const payAlipay = async () => {
+  if (!selectedSku.value || !currentMachine.value) return
+  try {
+    ordering.value = true
+    const payload = {
+      innerCode: currentMachine.value.innerCode,
+      skuId: selectedSku.value.skuId,
+      openId: 'demo-open-id',
+      payType: 1
+    }
+    await createOrder(payload)
+    animatingSkuId.value = selectedSku.value.skuId
+    selectedSku.value.capacity = Math.max(0, (selectedSku.value.capacity || 0) - 1)
+    showToastMsg('下单成功')
+    setTimeout(() => {
+      animatingSkuId.value = null
+    }, 1200)
+  } catch (e) {
+    const msg = e?.response?.data || '下单失败'
+    showToastMsg(msg)
+  } finally {
+    ordering.value = false
+    closePayDialog()
+  }
 }
 const payBalance = async () => {
   if (!selectedSku.value || !currentMachine.value) return
@@ -155,7 +197,8 @@ const payBalance = async () => {
     const payload = {
       innerCode: currentMachine.value.innerCode,
       skuId: selectedSku.value.skuId,
-      openId: 'demo-open-id'
+      openId: 'demo-open-id',
+      payType: 3
     }
     await createOrder(payload)
     animatingSkuId.value = selectedSku.value.skuId

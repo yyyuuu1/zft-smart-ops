@@ -15,11 +15,13 @@
         <module name="zft-quartz" />
         <module name="zft-framework" />
         <module name="zft-admin" />
+        <module name="zft-app-service" />
       </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="zft-app-service" options="-parameters" />
       <module name="zft-applet-service" options="-parameters" />
     </option>
   </component>

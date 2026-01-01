@@ -1,0 +1,17 @@
+zft:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    host: 192.168.117.128
+    port: 3306
+    database: zft
+    username: root
+    password: yjw
+  redis:
+    host: 192.168.117.128
+    port: 6379
+    password: yjw
+  sms:
+    key:
+    secret:
+    sign-name: 阿里云短信测试
+    template-code: SMS_154950909

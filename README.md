@@ -25,8 +25,8 @@
 zft-smart-ops/
 ├── zft-ops-platform/         ← 后端
 ├── zft-ops-frontend/         ← Web 管理端
-├── zft-applet-service/       ← 屏幕端
-├── zft-applet-frontend/      ← 屏幕端 后端
+├── zft-applet-service/       ← 屏幕端 后端
+├── zft-applet-frontend/      ← 屏幕端 
 ├── docs/                     ← 文档（ER图、架构说明、部署文档）
 ├── docker/                   ← Docker 配置
 └── README.md                 ← 项目根说明文档

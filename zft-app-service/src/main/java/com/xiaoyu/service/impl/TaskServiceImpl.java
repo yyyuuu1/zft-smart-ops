@@ -132,6 +132,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
     // 接受工单
     @Override
     public Boolean accept(Long taskId, Integer userId) {
+        if (userId == null) {
+            throw new LogicException("未获取到用户信息，请传入userId");
+        }
         // 1.判断工单是否存在
         Task task = this.getById(taskId);
         if (ObjectUtil.isEmpty(task)) {
@@ -154,6 +157,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
     // 拒绝/取消工单
     @Override
     public Boolean cancel(Long taskId, CancelTaskDto cancelTaskDto, Integer userId) {
+        if (userId == null) {
+            throw new LogicException("未获取到用户信息，请传入userId");
+        }
         // 1.判断工单是否存在
         Task tassk = this.getById(taskId);
         if (ObjectUtil.isEmpty(tassk)) {
@@ -181,6 +187,9 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
     @Transactional
     @Override
     public Boolean complete(Long taskId, Integer userId) {
+        if (userId == null) {
+            throw new LogicException("未获取到用户信息，请传入userId");
+        }
         // 1.判断工单是否存在
         Task task = this.getById(taskId);
         if (ObjectUtil.isEmpty(task)) {

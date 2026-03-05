@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.xiaoyu.mapper.EmpMapper">
+
+    <select id="selectEmpVoList" resultType="com.xiaoyu.domain.vo.EmpVo">
+        select te.*,
+        tr.role_code as role_code,
+        tr.role_name as role_name,
+        tb_region.region_name as region_name
+        from tb_emp te
+        inner join tb_role tr on te.role_id = tr.role_id
+        inner join tb_region on tb_region.id = te.region_id
+        <where>
+            <if test="empDto.userName != null  and empDto.userName != ''">
+                and te.user_name like concat('%', #{empDto.userName}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectEmpVoByUserName" resultType="com.xiaoyu.domain.vo.EmpVo">
+        select te.*,
+               tr.role_code          as role_code,
+               tr.role_name          as role_name,
+               tb_region.region_name as region_name
+        from tb_emp te
+                 inner join tb_role tr on te.role_id = tr.role_id
+                 inner join tb_region on tb_region.id = te.region_id
+        where te.user_name = #{userName}
+    </select>
+
+
+</mapper>

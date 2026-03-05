@@ -16,74 +16,69 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequestMapping("/task-service/task")
+@RequestMapping("/api/app/task")
 public class TaskController {
 
     @Autowired
     private TaskService taskService;
 
-    /**
-     * 搜索工单
-     *
-     * @param pageIndex
-     * @param pageSize
-     * @param innerCode 设备编号
-     * @param userId    工单所属人Id
-     * @param taskCode  工单编号
-     * @param status    工单状态
-     * @param isRepair  是否是维修工单
-     * @return
-     */
-    @GetMapping("/search")
-    public Pager<Task> search(
-            @RequestParam(value = "pageIndex", required = false, defaultValue = "1") Long pageIndex,
-            @RequestParam(value = "pageSize", required = false, defaultValue = "10") Long pageSize,
-            @RequestParam(value = "innerCode", required = false, defaultValue = "") String innerCode,
-            @RequestParam(value = "userId", required = false, defaultValue = "") Integer userId,
-            @RequestParam(value = "taskCode", required = false, defaultValue = "") String taskCode,
-            @RequestParam(value = "status", required = false, defaultValue = "") Integer status,
-            @RequestParam(value = "isRepair", required = false, defaultValue = "") Boolean isRepair,
+    @GetMapping("/list")
+    public Pager<Task> list(
+            @RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
+            @RequestParam(value = "pageSize", required = false, defaultValue = "10") Integer pageSize,
+            @RequestParam(value = "innerCode", required = false) String innerCode,
+            @RequestParam(value = "userId", required = false) Integer userId,
+            @RequestParam(value = "taskCode", required = false) String taskCode,
+            @RequestParam(value = "status", required = false) Integer status,
+            @RequestParam(value = "isRepair", required = false) Boolean isRepair,
             @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate start,
             @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate end) {
-        return taskService.search(pageIndex, pageSize, innerCode, userId, taskCode, status, isRepair, start, end);
+        log.info("分页查询工单，pageNum:{}, pageSize:{}", pageNum, pageSize);
+        return taskService.search(Long.valueOf(pageNum), Long.valueOf(pageSize), innerCode, userId, taskCode, status, isRepair, start, end);
     }
 
-    // 获取用户排名情况
     @GetMapping("/rank/{userId}")
     public Map<String, Object> rank(@PathVariable("userId") Long userId) {
+        log.info("获取用户排名，userId:{}", userId);
         Map<String, Object> result = new HashMap<>();
         result.put("total", 3);
         result.put("rank", 3);
         return result;
     }
 
-
-    // 接受工单
-    @GetMapping("/accept/{taskId}")
-    public Boolean accept(@PathVariable("taskId") Long taskId) {
-        // 获取登录人id
-        Integer userId = EmpHolder.get();
-        // 调用service
-        return taskService.accept(taskId, userId);
+    @PostMapping("/accept/{taskId}")
+    public Boolean accept(@PathVariable("taskId") Long taskId,
+                          @RequestParam(value = "userId", required = false) Integer userId) {
+        Integer operatorId = getOperatorId(userId);
+        log.info("接收工单，taskId:{}, userId:{}", taskId, operatorId);
+        return taskService.accept(taskId, operatorId);
     }
 
-
-    // 拒绝/取消工单
     @PostMapping("/cancel/{taskId}")
-    public Boolean cancel(@PathVariable("taskId") Long taskId, @RequestBody CancelTaskDto cancelTaskDto) {
-        // 获取登录人id
-        Integer userId = EmpHolder.get();
-        // 调用service
-        return taskService.cancel(taskId, cancelTaskDto, userId);
+    public Boolean cancel(@PathVariable("taskId") Long taskId,
+                          @RequestBody CancelTaskDto cancelTaskDto,
+                          @RequestParam(value = "userId", required = false) Integer userId) {
+        Integer operatorId = getOperatorId(userId);
+        log.info("取消/拒绝工单，taskId:{}, userId:{}", taskId, operatorId);
+        return taskService.cancel(taskId, cancelTaskDto, operatorId);
     }
 
+    @PostMapping("/complete/{taskId}")
+    public Boolean complete(@PathVariable("taskId") Long taskId,
+                            @RequestParam(value = "userId", required = false) Integer userId) {
+        Integer operatorId = getOperatorId(userId);
+        log.info("完成工单，taskId:{}, userId:{}", taskId, operatorId);
+        return taskService.complete(taskId, operatorId);
+    }
 
-    // 完成工单
-    @GetMapping("/complete/{taskId}")
-    public Boolean complete(@PathVariable("taskId") Long taskId) {
-        // 获取登录人id
-        Integer userId = EmpHolder.get();
-        // 调用service
-        return taskService.complete(taskId, userId);
+    @GetMapping("/detail/{taskId}")
+    public Task detail(@PathVariable("taskId") Long taskId) {
+        log.info("查看工单详情，taskId:{}", taskId);
+        return taskService.getById(taskId);
+    }
+
+    private Integer getOperatorId(Integer userIdFromRequest) {
+        Integer holderUserId = EmpHolder.get();
+        return holderUserId != null ? holderUserId : userIdFromRequest;
     }
 }

@@ -24,6 +24,7 @@ public class TaskDetailsController {
 
     /**
      * 根据工单id查询补货工单列表
+     *
      * @param taskId 工单id
      * @return 工单详情列表
      */
@@ -32,5 +33,4 @@ public class TaskDetailsController {
         log.info("根据工单id查询补货工单列表，工单id：{}", taskId);
         return taskDetailsService.getByTaskId(taskId);
     }
-
 }

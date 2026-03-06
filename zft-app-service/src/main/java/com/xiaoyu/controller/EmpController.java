@@ -5,9 +5,11 @@ import com.xiaoyu.domain.vo.EmpVo;
 import com.xiaoyu.service.EmpService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -31,19 +33,4 @@ public class EmpController {
     public List<EmpVo> getEmpList(@RequestBody EmpDto empDto) {
         return empService.getEmpVoList(empDto);
     }
-
-
-//    /**
-//     * 根据用户名查询员工信息
-//     *
-//     * @param userName 用户名
-//     * @return 员工信息
-//     */
-//    @GetMapping("/get-by-user-name/{userName}")
-//    public EmpVo getEmpByUserName(@PathVariable("userName") String userName) {
-//        log.info("根据用户名查询员工信息，用户名：{}", userName);
-//        return empService.getEmpVoByUserName(userName);
-//    }
-
-
 }

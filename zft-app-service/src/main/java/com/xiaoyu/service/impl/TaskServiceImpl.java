@@ -9,11 +9,7 @@ import com.xiaoyu.common.constant.TaskTypeConstant;
 import com.xiaoyu.common.constant.VmStatusConstant;
 import com.xiaoyu.common.constant.VmSystemConstant;
 import com.xiaoyu.common.exception.LogicException;
-import com.xiaoyu.domain.Emp;
-import com.xiaoyu.domain.Task;
-import com.xiaoyu.domain.TaskDetails;
-import com.xiaoyu.domain.TaskStatus;
-import com.xiaoyu.domain.TaskType;
+import com.xiaoyu.domain.*;
 import com.xiaoyu.domain.dto.CancelTaskDto;
 import com.xiaoyu.domain.dto.TaskSearchDto;
 import com.xiaoyu.domain.vo.Pager;
@@ -155,10 +151,10 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         com.xiaoyu.domain.Role role = roleService.getOne(roleQw);
         String roleName = role != null ? role.getRoleName() : "";
         boolean isOperationRole = roleName.contains("运营") || roleName.contains("运维");
-        
+
         Integer productTypeId = task.getProductTypeId();
         boolean isSupplyTask = TaskTypeConstant.TASK_TYPE_SUPPLY.equals(productTypeId);
-        
+
         if (isSupplyTask && !isOperationRole) {
             throw new LogicException("补货工单只能由运营人员接单");
         } else if (!isSupplyTask && isOperationRole) {

@@ -7,6 +7,11 @@ import java.util.List;
 
 public interface TaskDetailsService extends IService<TaskDetails> {
 
-    // 根据工单id查询工单详情
+    /**
+     * 根据工单id查询补货工单列表
+     *
+     * @param taskId 工单id
+     * @return 工单详情列表
+     */
     List<TaskDetails> getByTaskId(Long taskId);
 }

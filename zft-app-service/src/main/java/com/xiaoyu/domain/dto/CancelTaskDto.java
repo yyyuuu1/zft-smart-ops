@@ -5,5 +5,8 @@ import lombok.Data;
 @Data
 public class CancelTaskDto {
 
-    private String desc; //拒绝理由
+    /**
+     * 工单取消原因
+     */
+    private String desc;
 }

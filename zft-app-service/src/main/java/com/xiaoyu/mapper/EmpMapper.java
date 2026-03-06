@@ -22,6 +22,7 @@ public interface EmpMapper extends BaseMapper<Emp> {
 
     /**
      * 根据用户名查询员工信息
+     *
      * @param userName 用户名
      * @return 员工信息
      */

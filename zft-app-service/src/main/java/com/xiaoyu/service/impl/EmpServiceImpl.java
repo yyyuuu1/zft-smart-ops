@@ -1,8 +1,5 @@
 package com.xiaoyu.service.impl;
 
-import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xiaoyu.domain.Emp;
 import com.xiaoyu.domain.dto.EmpDto;
@@ -29,10 +26,5 @@ public class EmpServiceImpl extends ServiceImpl<EmpMapper, Emp> implements EmpSe
     @Override
     public List<EmpVo> getEmpVoList(EmpDto empDto) {
         return empMapper.selectEmpVoList(empDto);
-    }
-
-    @Override
-    public EmpVo getEmpVoByUserName(String userName) {
-        return empMapper.selectEmpVoByUserName(userName);
     }
 }

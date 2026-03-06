@@ -26,4 +26,12 @@ public interface EmpMapper extends BaseMapper<Emp> {
      * @return 员工信息
      */
     EmpVo selectEmpVoByUserName(@Param("userName") String userName);
+
+    /**
+     * 根据员工主键查询员工信息（手写SQL，避免依赖MyBatis-Plus实体映射）
+     *
+     * @param userId 员工ID
+     * @return 员工信息
+     */
+    Emp selectEmpById(@Param("userId") Long userId);
 }

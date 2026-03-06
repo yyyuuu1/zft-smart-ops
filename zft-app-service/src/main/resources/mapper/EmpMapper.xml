@@ -28,5 +28,11 @@
         where te.user_name = #{userName}
     </select>
 
+    <select id="selectEmpById" resultType="com.xiaoyu.domain.Emp">
+        select te.*
+        from tb_emp te
+        where te.id = #{userId}
+        limit 1
+    </select>
 
 </mapper>

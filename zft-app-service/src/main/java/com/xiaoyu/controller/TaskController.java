@@ -68,7 +68,9 @@ public class TaskController {
     }
 
     private Integer getOperatorId(Integer userIdFromRequest) {
-        Integer holderUserId = EmpHolder.get();
-        return holderUserId != null ? holderUserId : userIdFromRequest;
+        if (userIdFromRequest != null) {
+            return userIdFromRequest;
+        }
+        return EmpHolder.get();
     }
 }

@@ -25,7 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -46,10 +45,6 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
 
     @Autowired
     private TaskDetailsService taskDetailsService;
-    @Autowired
-    private TaskService taskService;
-    @Autowired
-    private EmpService empService;
     @Autowired
     private EmpMapper empMapper;
     @Autowired
@@ -150,7 +145,7 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         }
         // 4.校验工单类型与人员角色是否匹配
         // 补货工单(2) -> 运营人员；投放(1)/维修(3)/撤机(4) -> 维修人员
-        Emp emp = empMapper.selectById(Long.valueOf(userId));
+        Emp emp = empMapper.selectEmpById(Long.valueOf(userId));
         if (ObjectUtil.isEmpty(emp)) {
             throw new LogicException("员工信息不存在");
         }

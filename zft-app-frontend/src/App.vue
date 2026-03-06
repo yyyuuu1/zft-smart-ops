@@ -67,9 +67,10 @@ const formatDateTime = (value) => {
 
 const canReject = computed(() => {
   const status = selectedTask.value?.taskStatus
-  return status === 1 || status === 2
+  return (status === 1 || status === 2) && hasOperatorSelected.value
 })
-const canComplete = computed(() => selectedTask.value?.taskStatus === 2)
+const canComplete = computed(() => selectedTask.value?.taskStatus === 2 && hasOperatorSelected.value)
+const hasOperatorSelected = computed(() => Number.isFinite(Number(selectedEmpId.value)))
 
 const filteredEmpList = computed(() => {
   const keyword = empKeyword.value.trim()
@@ -91,28 +92,8 @@ const getStatusInfo = (status) => statusMap[status] || { label: '-', type: 'info
 
 const getTaskTypeInfo = (typeId) => taskTypeMap[typeId] || { label: '-', type: 'info' }
 
-const selectedEmpIsRepair = computed(() => {
-  if (!selectedEmp.value) return false
-  const roleName = selectedEmp.value.roleName || ''
-  return roleName.includes('维修')
-})
-
-const selectedEmpIsOperation = computed(() => {
-  if (!selectedEmp.value) return false
-  const roleName = selectedEmp.value.roleName || ''
-  return roleName.includes('运营') || roleName.includes('运维')
-})
-
 const canAccept = computed(() => {
-  if (!selectedTask.value || !selectedTask.value.taskStatus === 1) return false
-  if (!selectedEmp.value) return false
-  const taskType = selectedTask.value.productTypeId
-  const isSupplyTask = taskType === 2
-  if (isSupplyTask) {
-    return selectedEmpIsOperation.value
-  } else {
-    return selectedEmpIsRepair.value
-  }
+  return selectedTask.value?.taskStatus === 1 && hasOperatorSelected.value
 })
 
 const loadTaskList = async () => {
@@ -186,7 +167,7 @@ const ensureSelection = () => {
     ElMessage.warning('请先选择工单')
     return false
   }
-  if (!Number.isFinite(Number(selectedEmpId.value))) {
+  if (!hasOperatorSelected.value) {
     ElMessage.warning('请先在右侧选择人员')
     return false
   }
@@ -335,35 +316,51 @@ onMounted(async () => {
             </el-tag>
           </div>
         </div>
-        
+        <div class="detail-kpi-row">
+          <div class="kpi-card">
+            <span class="kpi-label">设备编号</span>
+            <span class="kpi-value">{{ selectedTask.innerCode || '-' }}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">执行人</span>
+            <span class="kpi-value">{{ selectedTask.userName || '-' }}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">区域</span>
+            <span class="kpi-value">{{ selectedTask.regionId || '-' }}</span>
+          </div>
+        </div>
+
         <div class="detail-grid">
-          <div class="detail-item">
-            <span class="label">设备编号</span>
-            <span class="value">{{ selectedTask.innerCode }}</span>
+          <div class="detail-panel">
+            <div class="panel-title">时间信息</div>
+            <div class="detail-item">
+              <span class="label">创建时间</span>
+              <span class="value">{{ formatDateTime(selectedTask.createTime) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">更新时间</span>
+              <span class="value">{{ formatDateTime(selectedTask.updateTime) }}</span>
+            </div>
           </div>
-          <div class="detail-item">
-            <span class="label">执行人</span>
-            <span class="value">{{ selectedTask.userName || '-' }}</span>
+          <div class="detail-panel">
+            <div class="panel-title">其他信息</div>
+            <div class="detail-item">
+              <span class="label">指派人ID</span>
+              <span class="value">{{ selectedTask.assignorId || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="label">工单ID</span>
+              <span class="value">{{ selectedTask.taskId || '-' }}</span>
+            </div>
           </div>
-          <div class="detail-item">
-            <span class="label">区域</span>
-            <span class="value">{{ selectedTask.regionId || '-' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="label">创建时间</span>
-            <span class="value">{{ formatDateTime(selectedTask.createTime) }}</span>
-          </div>
-          <div class="detail-item full-width">
+          <div class="detail-item full-width detail-block">
             <span class="label">地址</span>
             <span class="value address">{{ selectedTask.addr || '-' }}</span>
           </div>
-          <div class="detail-item full-width">
+          <div class="detail-item full-width detail-block">
             <span class="label">描述</span>
             <span class="value description">{{ selectedTask.desc || '-' }}</span>
-          </div>
-          <div class="detail-item">
-            <span class="label">更新时间</span>
-            <span class="value">{{ formatDateTime(selectedTask.updateTime) }}</span>
           </div>
         </div>
 
@@ -573,6 +570,34 @@ onMounted(async () => {
   color: #303133;
 }
 
+.detail-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.kpi-card {
+  border: 1px solid #e9eef6;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-label {
+  font-size: 12px;
+  color: #909399;
+}
+
+.kpi-value {
+  font-size: 14px;
+  color: #303133;
+  font-weight: 600;
+}
+
 .detail-grid {
   flex: 1;
   display: grid;
@@ -588,8 +613,31 @@ onMounted(async () => {
   gap: 4px;
 }
 
+.detail-panel {
+  border: 1px solid #ebeef5;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel-title {
+  font-size: 13px;
+  color: #409eff;
+  font-weight: 600;
+}
+
 .detail-item.full-width {
   grid-column: 1 / -1;
+}
+
+.detail-block {
+  border: 1px solid #ebeef5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fafbfd;
 }
 
 .detail-item .label {
@@ -709,6 +757,10 @@ onMounted(async () => {
 
 @media (max-width: 768px) {
   .page-container {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-kpi-row {
     grid-template-columns: 1fr;
   }
   

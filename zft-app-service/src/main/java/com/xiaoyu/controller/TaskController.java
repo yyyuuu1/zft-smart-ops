@@ -3,14 +3,13 @@ package com.xiaoyu.controller;
 import com.xiaoyu.common.context.EmpHolder;
 import com.xiaoyu.domain.Task;
 import com.xiaoyu.domain.dto.CancelTaskDto;
+import com.xiaoyu.domain.dto.TaskSearchDto;
 import com.xiaoyu.domain.vo.Pager;
 import com.xiaoyu.service.TaskService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -23,18 +22,9 @@ public class TaskController {
     private TaskService taskService;
 
     @GetMapping("/list")
-    public Pager<Task> list(
-            @RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
-            @RequestParam(value = "pageSize", required = false, defaultValue = "10") Integer pageSize,
-            @RequestParam(value = "innerCode", required = false) String innerCode,
-            @RequestParam(value = "userId", required = false) Integer userId,
-            @RequestParam(value = "taskCode", required = false) String taskCode,
-            @RequestParam(value = "status", required = false) Integer status,
-            @RequestParam(value = "isRepair", required = false) Boolean isRepair,
-            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate start,
-            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate end) {
-        log.info("分页查询工单，pageNum:{}, pageSize:{}", pageNum, pageSize);
-        return taskService.search(Long.valueOf(pageNum), Long.valueOf(pageSize), innerCode, userId, taskCode, status, isRepair, start, end);
+    public Pager<Task> list(TaskSearchDto dto) {
+        log.info("分页查询工单，pageNum:{}, pageSize:{}", dto.getPageNum(), dto.getPageSize());
+        return taskService.search(dto);
     }
 
     @GetMapping("/rank/{userId}")

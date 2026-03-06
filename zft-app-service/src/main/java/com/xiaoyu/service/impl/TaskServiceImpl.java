@@ -9,12 +9,15 @@ import com.xiaoyu.common.constant.TaskTypeConstant;
 import com.xiaoyu.common.constant.VmStatusConstant;
 import com.xiaoyu.common.constant.VmSystemConstant;
 import com.xiaoyu.common.exception.LogicException;
+import com.xiaoyu.domain.Emp;
 import com.xiaoyu.domain.Task;
 import com.xiaoyu.domain.TaskDetails;
 import com.xiaoyu.domain.TaskStatus;
 import com.xiaoyu.domain.TaskType;
 import com.xiaoyu.domain.dto.CancelTaskDto;
+import com.xiaoyu.domain.dto.TaskSearchDto;
 import com.xiaoyu.domain.vo.Pager;
+import com.xiaoyu.mapper.EmpMapper;
 import com.xiaoyu.mapper.TaskMapper;
 import com.xiaoyu.service.*;
 import lombok.extern.slf4j.Slf4j;
@@ -43,60 +46,57 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
 
     @Autowired
     private TaskDetailsService taskDetailsService;
+    @Autowired
+    private TaskService taskService;
+    @Autowired
+    private EmpService empService;
+    @Autowired
+    private EmpMapper empMapper;
+    @Autowired
+    private RoleService roleService;
 
 
     /**
      * 搜索工单
-     *
-     * @param pageIndex
-     * @param pageSize
-     * @param innerCode 设备编号
-     * @param userId    工单所属人Id
-     * @param taskCode  工单编号
-     * @param status    工单状态
-     * @param isRepair  是否是维修工单
-     * @return
      */
     @Override
-    public Pager<Task> search(Long pageIndex, Long pageSize, String innerCode, Integer userId, String taskCode, Integer status, Boolean isRepair, LocalDate start, LocalDate end) {
+    public Pager<Task> search(TaskSearchDto dto) {
         // 初始化分页参数
-        Page<Task> page = new Page<>(pageIndex, pageSize);
+        Page<Task> page = new Page<>(dto.getPageNum(), dto.getPageSize());
         // 创建任务查询条件
         LambdaQueryWrapper<Task> qw = new LambdaQueryWrapper<>();
         // 根据设备编号查询
-        if (StrUtil.isNotBlank(innerCode)) {
-            qw.eq(Task::getInnerCode, innerCode);
+        if (StrUtil.isNotBlank(dto.getInnerCode())) {
+            qw.eq(Task::getInnerCode, dto.getInnerCode());
         }
         // 根据用户ID查询
-        if (userId != null && userId > 0) {
-            qw.eq(Task::getUserId, userId);
+        if (dto.getUserId() != null && dto.getUserId() > 0) {
+            qw.eq(Task::getUserId, dto.getUserId());
         }
         // 根据工单编码查询
-        if (StrUtil.isNotBlank(taskCode)) {
-            qw.like(Task::getTaskCode, taskCode);
+        if (StrUtil.isNotBlank(dto.getTaskCode())) {
+            qw.like(Task::getTaskCode, dto.getTaskCode());
         }
         // 根据工单状态查询
-        if (status != null && status > 0) {
-            qw.eq(Task::getTaskStatus, status);
+        if (dto.getStatus() != null && dto.getStatus() > 0) {
+            qw.eq(Task::getTaskStatus, dto.getStatus());
         }
         // 根据是否是补货工单查询
-        if (isRepair != null) {
-            if (isRepair) {
+        if (dto.getIsRepair() != null) {
+            if (dto.getIsRepair()) {
                 qw.ne(Task::getProductTypeId, TaskTypeConstant.TASK_TYPE_SUPPLY);
             } else {
                 qw.eq(Task::getProductTypeId, TaskTypeConstant.TASK_TYPE_SUPPLY);
             }
         }
         // 根据创建时间查询
-        if (ObjectUtil.isNotEmpty(start) && ObjectUtil.isNotEmpty(end)) {
+        if (ObjectUtil.isNotEmpty(dto.getStart()) && ObjectUtil.isNotEmpty(dto.getEnd())) {
             // 转换为日期时间对象以用于查询
-            // 转为日期时间对象
-            LocalDateTime minTime = start.atTime(LocalTime.MIN);// 2020-01-01 00:00:01
-            LocalDateTime maxTime = end.atTime(LocalTime.MAX); // 2020-12-31 23:59:59
+            LocalDateTime minTime = dto.getStart().atTime(LocalTime.MIN);
+            LocalDateTime maxTime = dto.getEnd().atTime(LocalTime.MAX);
             qw.between(Task::getCreateTime, minTime, maxTime);
         }
         // 按更新时间倒序排序
-        // 根据最后更新时间倒序排序
         qw.orderByDesc(Task::getUpdateTime);
         // 执行分页查询
         Page<Task> taskPage = this.page(page, qw);
@@ -148,9 +148,30 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         if (!userId.equals(task.getUserId())) {
             throw new LogicException("此登录人无权接受工单");
         }
-        // 4.修改工单状态
+        // 4.校验工单类型与人员角色是否匹配
+        // 补货工单(2) -> 运营人员；投放(1)/维修(3)/撤机(4) -> 维修人员
+        Emp emp = empMapper.selectById(Long.valueOf(userId));
+        if (ObjectUtil.isEmpty(emp)) {
+            throw new LogicException("员工信息不存在");
+        }
+        // 根据roleId查询roleName
+        LambdaQueryWrapper<com.xiaoyu.domain.Role> roleQw = new LambdaQueryWrapper<>();
+        roleQw.eq(com.xiaoyu.domain.Role::getRoleId, emp.getRoleId());
+        com.xiaoyu.domain.Role role = roleService.getOne(roleQw);
+        String roleName = role != null ? role.getRoleName() : "";
+        boolean isOperationRole = roleName.contains("运营") || roleName.contains("运维");
+        
+        Integer productTypeId = task.getProductTypeId();
+        boolean isSupplyTask = TaskTypeConstant.TASK_TYPE_SUPPLY.equals(productTypeId);
+        
+        if (isSupplyTask && !isOperationRole) {
+            throw new LogicException("补货工单只能由运营人员接单");
+        } else if (!isSupplyTask && isOperationRole) {
+            throw new LogicException("投放/维修/撤机工单只能由维修人员接单");
+        }
+        // 5.修改工单状态
         task.setTaskStatus(VmSystemConstant.TASK_STATUS_PROGRESS);
-        // 5.返回结果
+        // 6.返回结果
         return this.updateById(task);
     }
 

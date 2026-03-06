@@ -3,9 +3,8 @@ package com.xiaoyu.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.xiaoyu.domain.Task;
 import com.xiaoyu.domain.dto.CancelTaskDto;
+import com.xiaoyu.domain.dto.TaskSearchDto;
 import com.xiaoyu.domain.vo.Pager;
-
-import java.time.LocalDate;
 
 /**
  * 工单业务逻辑
@@ -13,7 +12,7 @@ import java.time.LocalDate;
 public interface TaskService extends IService<Task> {
 
     // 通过条件搜索工单列表
-    Pager<Task> search(Long pageIndex, Long pageSize, String innerCode, Integer userId, String taskCode, Integer status, Boolean isRepair, LocalDate start, LocalDate end);
+    Pager<Task> search(TaskSearchDto dto);
 
     // 接受工单
     Boolean accept(Long taskId, Integer userId);

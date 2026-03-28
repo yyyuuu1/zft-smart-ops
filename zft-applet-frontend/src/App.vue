@@ -2,6 +2,7 @@
 import { getVendingMachineList, getSkuListByInnerCode } from '@/api/vendingMachine'
 import { onMounted, ref, computed } from 'vue'
 import { createOrder } from '@/api/order'
+import AiAssistant from '@/components/AiAssistant.vue'
 
 // 售货机列表
 const vendingMachineList = ref([])
@@ -319,6 +320,7 @@ onMounted(() => {
       <button class="pay-cancel" @click="closePayDialog">取消</button>
     </div>
   </div>
+  <AiAssistant />
   </div>
 </template>
 

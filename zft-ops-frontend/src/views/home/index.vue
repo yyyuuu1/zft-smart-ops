@@ -24,6 +24,7 @@
         <abnormal-equipment-table />
       </el-col>
     </el-row>
+    <ai-assistant />
   </div>
 </template>
 
@@ -34,6 +35,7 @@ import SkuSaleRankChart from './components/sku-sale-rank-chart.vue';
 import SkuSaleCollectChart from './components/sku-sale-collect-chart.vue';
 import PartnerNodeCollectChart from './components/partner-node-collect-chart.vue';
 import AbnormalEquipmentTable from './components/abnormal-equipment-table.vue'
+import AiAssistant from './components/ai-assistant.vue'
 </script>
 
 <style scoped lang="scss">

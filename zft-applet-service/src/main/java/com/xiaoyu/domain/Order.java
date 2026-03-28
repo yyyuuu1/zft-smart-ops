@@ -71,14 +71,17 @@ public class Order extends AbstractEntity implements Serializable {
     /**
      * 所属商圈Id
      */
+    @TableField(exist = false)
     private Integer businessId;
     /**
      * 所属商圈名称
      */
+    @TableField(exist = false)
     private String businessName;
     /**
      * 合作商Id
      */
+    @TableField(exist = false)
     private Integer ownerId;
     /**
      * 微信用户openId

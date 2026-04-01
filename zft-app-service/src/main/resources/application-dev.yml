@@ -1,13 +1,13 @@
 zft:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    host: 192.168.117.128
+    host: localhost
     port: 3306
     database: zft
     username: root
     password: yjw
   redis:
-    host: 192.168.117.128
+    host: localhost
     port: 6379
     password: yjw
   sms:

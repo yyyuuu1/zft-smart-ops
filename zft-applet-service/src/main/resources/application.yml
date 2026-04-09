@@ -20,6 +20,13 @@ spring:
     # password: ${zft.redis.password}
   cache:
     type: redis
+  ai:
+    dashscope:
+      api-key: sk-b1096b21e95842c6a63a6ebcef523497
+      chat:
+        options:
+          model: qwen-max
+      chat-url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
 
 mybatis-plus:
   type-aliases-package: com.zft.applet.domain

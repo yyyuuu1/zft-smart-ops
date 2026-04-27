@@ -37,6 +37,12 @@
 
     <div class="ai-quick">
       <button @click="askDefault" :disabled="loading">分析热销商品</button>
+      <button class="thinking-switch" @click="enableThinking = !enableThinking" :disabled="loading">
+        {{ enableThinking ? '深度思考: 开' : '深度思考: 关' }}
+      </button>
+      <select v-model="selectedModel" class="model-select" :disabled="loading">
+        <option v-for="item in modelOptions" :key="item" :value="item">{{ item }}</option>
+      </select>
     </div>
 
     <div class="ai-input">
@@ -59,6 +65,9 @@ import { streamHotProductAiAnswer } from '@/api/ai'
 const visible = ref(false)
 const loading = ref(false)
 const thinking = ref(false)
+const enableThinking = ref(true)
+const modelOptions = ['qwen3.6-max-preview', 'qwen3.6-plus', 'qwen3.6-flash', 'deepseek-v4-pro']
+const selectedModel = ref('qwen3.6-plus')
 const question = ref('')
 const messageRef = ref(null)
 const messages = ref([{ role: 'assistant', content: '你好，我可以分析当前热销商品，帮你选择。' }])
@@ -70,9 +79,6 @@ const panelPosition = reactive({
   y: Math.max(12, window.innerHeight - panelSize.height - 24)
 })
 
-const streamQueue = ref([])
-let typingTimer = null
-let streamDone = false
 let activeAiMsg = null
 
 const dragState = reactive({
@@ -184,7 +190,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('mouseup', stopAllActions)
   window.removeEventListener('touchmove', touchMoveHandler)
   window.removeEventListener('touchend', stopAllActions)
-  if (typingTimer) window.clearInterval(typingTimer)
 })
 
 const toggleDialog = () => {
@@ -200,27 +205,6 @@ const scrollToBottom = async () => {
   if (messageRef.value) messageRef.value.scrollTop = messageRef.value.scrollHeight
 }
 
-const startTypewriter = () => {
-  if (typingTimer) window.clearInterval(typingTimer)
-  typingTimer = window.setInterval(async () => {
-    if (!activeAiMsg) return
-    if (streamQueue.value.length > 0) {
-      activeAiMsg.content += streamQueue.value.shift()
-      await scrollToBottom()
-      return
-    }
-    if (streamDone) {
-      window.clearInterval(typingTimer)
-      typingTimer = null
-      thinking.value = false
-      loading.value = false
-      if (!activeAiMsg.content.trim()) activeAiMsg.content = '未收到AI返回内容，请稍后重试。'
-      await scrollToBottom()
-      activeAiMsg = null
-    }
-  }, 18)
-}
-
 const askDefault = () => {
   question.value = '请分析当前哪些商品卖得最好，给出购买建议。'
   sendQuestion()
@@ -233,28 +217,33 @@ const sendQuestion = async () => {
   visible.value = true
   loading.value = true
   thinking.value = true
-  streamDone = false
-  streamQueue.value = []
   question.value = ''
 
   messages.value.push({ role: 'user', content: text })
   activeAiMsg = { role: 'assistant', content: '' }
   messages.value.push(activeAiMsg)
   await scrollToBottom()
-  startTypewriter()
 
   try {
-    await streamHotProductAiAnswer(text, (chunk) => {
-      const chars = Array.from(chunk || '')
-      if (chars.length) {
-        thinking.value = false
-        streamQueue.value.push(...chars)
-      }
+    await streamHotProductAiAnswer(text, enableThinking.value, selectedModel.value, async (chunk) => {
+      const value = chunk || ''
+      if (!value || !activeAiMsg) return
+      activeAiMsg.content += value
+      if (value.trim()) thinking.value = false
+      await scrollToBottom()
     })
   } catch (e) {
-    streamQueue.value.push(...Array.from(`请求失败：${e.message || '未知错误'}`))
+    if (activeAiMsg) {
+      activeAiMsg.content += `请求失败：${e.message || '未知错误'}`
+    }
   } finally {
-    streamDone = true
+    thinking.value = false
+    loading.value = false
+    if (activeAiMsg && !activeAiMsg.content.trim()) {
+      activeAiMsg.content = '未收到AI返回内容，请稍后重试。'
+    }
+    await scrollToBottom()
+    activeAiMsg = null
   }
 }
 
@@ -491,6 +480,9 @@ const renderMarkdown = (source) => {
 
 .ai-quick {
   padding: 0 10px 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .ai-quick button {
@@ -500,6 +492,21 @@ const renderMarkdown = (source) => {
   border-radius: 6px;
   padding: 6px 8px;
   cursor: pointer;
+}
+
+.thinking-switch {
+  border-color: #bfdbfe;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.model-select {
+  border: 1px solid #dbeafe;
+  background: #ffffff;
+  color: #1f2937;
+  border-radius: 6px;
+  padding: 6px 8px;
+  outline: none;
 }
 
 .ai-input {

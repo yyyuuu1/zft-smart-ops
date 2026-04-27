@@ -29,6 +29,8 @@ public class HotProductAiAnalysisService {
                 ? "请分析目前卖得最好的商品并给出购买建议。"
                 : request.getQuestion().trim();
 
+        boolean enableThinking = request == null || request.getEnableThinking() == null || request.getEnableThinking();
+        String model = request == null || request.getModel() == null ? null : request.getModel().trim();
         BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(outputStream, StandardCharsets.UTF_8));
         try {
             List<Order> allOrders = orderService.lambdaQuery()
@@ -68,7 +70,7 @@ public class HotProductAiAnalysisService {
                     + "\n- 提示库存/价格/波动风险。";
             String userPrompt = "用户问题：" + question + "\n\n" + context;
 
-            dashScopeStreamClient.streamChat(systemPrompt, userPrompt, chunk -> sendSse(writer, chunk));
+            dashScopeStreamClient.streamChat(systemPrompt, userPrompt, model, enableThinking, chunk -> sendSse(writer, chunk));
             sendSse(writer, "[DONE]");
         } catch (Exception e) {
             sendSse(writer, "AI分析失败: " + e.getMessage());
@@ -117,7 +119,6 @@ public class HotProductAiAnalysisService {
             writer.write('\n');
             writer.flush();
         } catch (IOException e) {
-            throw new RuntimeException(e);
         }
     }
 }

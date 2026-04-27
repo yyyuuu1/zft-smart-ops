@@ -1,10 +1,10 @@
-export async function streamHotProductAiAnswer(question, onChunk) {
+export async function streamHotProductAiAnswer(question, enableThinking, model, onChunk) {
   const response = await fetch('http://localhost:9008/ai/assistant/hot-products/stream', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ question })
+    body: JSON.stringify({ question, enableThinking, model })
   })
 
   if (!response.ok || !response.body) {

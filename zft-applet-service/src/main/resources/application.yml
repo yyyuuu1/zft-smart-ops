@@ -2,6 +2,8 @@ server:
   port: 9008
 spring:
   mvc:
+    async:
+      request-timeout: 600000
     pathmatch:
       matching-strategy: ant_path_matcher
   profiles:
@@ -22,10 +24,10 @@ spring:
     type: redis
   ai:
     dashscope:
-      api-key: sk-b1096b21e95842c6a63a6ebcef523497
+      api-key: sk-db7eb8051d6342faab5266691e7337c8
       chat:
         options:
-          model: qwen-max
+          model: qwen3.6-plus
       chat-url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
 
 mybatis-plus:

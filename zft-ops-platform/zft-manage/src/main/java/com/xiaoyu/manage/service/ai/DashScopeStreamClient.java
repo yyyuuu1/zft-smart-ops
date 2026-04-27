@@ -27,7 +27,7 @@ public class DashScopeStreamClient {
     @Value("${spring.ai.dashscope.api-key:}")
     private String apiKey;
 
-    @Value("${spring.ai.dashscope.chat.options.model:qwen-max}")
+    @Value("${spring.ai.dashscope.chat.options.model:qwen3.6-plus}")
     private String model;
 
     @Value("${spring.ai.dashscope.chat-url:https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions}")
@@ -35,14 +35,17 @@ public class DashScopeStreamClient {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public void streamChat(String systemPrompt, String userPrompt, Consumer<String> contentConsumer) throws IOException, InterruptedException {
+    public void streamChat(String systemPrompt, String userPrompt, String requestModel, boolean enableThinking, Consumer<String> contentConsumer) throws IOException, InterruptedException {
         if (apiKey == null || apiKey.trim().isEmpty()) {
             throw new IllegalStateException("DashScope API key is empty.");
         }
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", model);
+        String modelToUse = requestModel == null || requestModel.trim().isEmpty() ? model : requestModel.trim();
+        body.put("model", modelToUse);
         body.put("stream", true);
+        body.put("stream_options", Map.of("include_usage", true));
+        body.put("enable_thinking", enableThinking);
 
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(buildMessage("system", systemPrompt));

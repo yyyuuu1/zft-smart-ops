@@ -1,6 +1,6 @@
 import { getToken } from '@/utils/auth'
 
-export async function streamBillAiAnswer(question, onChunk) {
+export async function streamBillAiAnswer(question, enableThinking, model, onChunk) {
   const baseUrl = import.meta.env.VITE_APP_BASE_API || ''
   const response = await fetch(`${baseUrl}/manage/ai/assistant/bill/stream`, {
     method: 'POST',
@@ -8,7 +8,7 @@ export async function streamBillAiAnswer(question, onChunk) {
       'Content-Type': 'application/json',
       ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {})
     },
-    body: JSON.stringify({ question })
+    body: JSON.stringify({ question, enableThinking, model })
   })
 
   if (!response.ok || !response.body) {

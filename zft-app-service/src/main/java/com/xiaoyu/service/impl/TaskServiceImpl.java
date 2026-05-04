@@ -219,6 +219,7 @@ public class TaskServiceImpl extends ServiceImpl<TaskMapper, Task> implements Ta
         }
         // 4.修改工单状态
         task.setTaskStatus(VmSystemConstant.TASK_STATUS_FINISH);
+        task.setCompleteTime(LocalDateTime.now());
         boolean b = this.updateById(task);
         if (!b) {
             return b;

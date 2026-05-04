@@ -1,6 +1,7 @@
 package com.xiaoyu.domain;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -65,4 +66,9 @@ public class Task implements Serializable {
     @TableField(exist = false)
     private TaskType taskType;
 
+    /**
+     * 工单执行完成时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime completeTime;
 }

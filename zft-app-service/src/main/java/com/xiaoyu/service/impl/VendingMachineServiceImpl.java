@@ -48,7 +48,7 @@ public class VendingMachineServiceImpl extends ServiceImpl<VendingMachineMapper,
         List<Channel> channelEntityList = new ArrayList<>();  //构建集合便于批量保存
         details.forEach(
                 d -> {
-                    //通过stream流筛选货道，比在数据库中查询性能高
+                    //通过stream流筛选货道,比在数据库中查询性能高
                     Optional<Channel> item =
                             channelList.stream()
                                     .filter(channel -> channel.getChannelCode().equals(d.getChannelCode()))
@@ -59,7 +59,9 @@ public class VendingMachineServiceImpl extends ServiceImpl<VendingMachineMapper,
                         if (channelEntity.getCurrentCapacity() == null) {
                             channelEntity.setCurrentCapacity(0);
                         }
-                        channelEntity.setCurrentCapacity(channelEntity.getCurrentCapacity() + d.getExpectCapacity());
+                        // channelEntity.setCurrentCapacity(channelEntity.getCurrentCapacity() + d.getExpectCapacity());
+                        // 补货的数量应该不应该累加上当前的容量否则会出现超出当前货道容量的问题
+                        channelEntity.setCurrentCapacity(d.getExpectCapacity());
                         //更新货道最后补货时间
                         channelEntity.setLastSupplyTime(LocalDateTime.now());
                         channelEntityList.add(channelEntity);

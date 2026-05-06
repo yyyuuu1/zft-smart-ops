@@ -90,7 +90,7 @@ spring:
   ai:
     dashscope:
       # 填写你自己的密钥
-      api-key: sk-b1096b21e95842c6a63a6ebcef523497
+      api-key: ${ALI_API_KEY}
       chat:
         options:
           model: qwen3.6-plus
